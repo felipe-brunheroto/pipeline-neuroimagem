@@ -61,7 +61,7 @@ def env(tmp_path, monkeypatch):
     """Queue folder + fake RAM for in-process calls and for child processes."""
     values = {"PIPELINE_HEAVY_LOCK_DIR": str(tmp_path / "lockdir"),
               "PIPELINE_FAKE_RAM_GB": "64", "PIPELINE_FAKE_FREE_GB": "60",
-              "PIPELINE_HEAVY_POLL": "0.05"}
+              "PIPELINE_HEAVY_POLL": "0.05", "PIPELINE_FOREIGN_LOCKS": ""}
     for k, v in values.items():
         monkeypatch.setenv(k, v)
     return dict(os.environ, **values)
@@ -151,6 +151,35 @@ def test_max_threads_only_caps():
     assert heavy_lock.max_threads(ram_gb=64, cores=4) == 4
     assert heavy_lock.max_threads(ram_gb=36, cores=10) == 4
     assert heavy_lock.max_threads(ram_gb=16, cores=10) == 2
+
+
+def test_waits_while_an_outside_batch_holds_its_folder_lock(tmp_path, env, monkeypatch):
+    """The COGAGING shell batches lock with a folder; a run here must wait."""
+    folder = tmp_path / "COGAGING" / ".lote_em_execucao"
+    folder.mkdir(parents=True)
+    monkeypatch.setenv("PIPELINE_FOREIGN_LOCKS", str(folder))
+    remover = subprocess.Popen([sys.executable, "-c",
+                                f"import os, time; time.sleep(0.8); os.rmdir({str(folder)!r})"])
+    messages = []
+    t0 = time.time()
+    with heavy_lock.slot("recon-all", "sub-X_ses-1", announce=messages.append):
+        assert not folder.exists()
+    remover.wait()
+    assert time.time() - t0 >= 0.7
+    assert any("another batch is running" in m for m in messages)
+
+
+def test_busy_command_for_outside_batches(tmp_path, env):
+    """`heavy_lock.py busy`: 1 when free, 0 while a heavy run holds the lock."""
+    busy = [sys.executable, str(s.CODE / "heavy_lock.py"), "busy"]
+    assert subprocess.run(busy, env=env).returncode == 1
+    holder = start_holder(tmp_path, env, "running", 1.5)
+    deadline = time.time() + 10
+    while not (tmp_path / "journal.txt").exists() and time.time() < deadline:
+        time.sleep(0.05)
+    assert subprocess.run(busy, env=env).returncode == 0
+    assert holder.wait(timeout=30) == 0
+    assert subprocess.run(busy, env=env).returncode == 1
 
 
 def test_status_command(tmp_path, env):

@@ -215,6 +215,7 @@ def env_for(projects, fs_home=None, extra_path=(), **extra):
     env["PIPELINE_FAKE_RAM_GB"] = "64"
     env["PIPELINE_FAKE_FREE_GB"] = "60"
     env["PIPELINE_HEAVY_POLL"] = "0.05"
+    env["PIPELINE_FOREIGN_LOCKS"] = ""     # ignore real batches of this machine
     env.update({k: str(v) for k, v in extra.items()})
     return env
 

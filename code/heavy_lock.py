@@ -28,8 +28,17 @@ HOW IT WORKS
     (NotEnoughFreeMemory).
   * Every run is recorded (one TSV row): when it queued, waited, started and
     ended, its duration and the peak memory of its largest process.
+  * Batches OUTSIDE this repository that keep their own lock (the COGAGING /
+    ADNI shell batches use a folder, ~/COGAGING/logs_recon-all_8.2.0/
+    .lote_em_execucao) are respected: while one of those exists, a run here
+    waits. The list: FOREIGN_LOCKS below, plus foreign_locks.txt in the lock
+    folder (one path per line); $PIPELINE_FOREIGN_LOCKS replaces both.
+    Those batches see a run here with `heavy_lock.py busy` (exit 0 = busy).
+    Order of checks (safe against a race): here, take the flock THEN look for
+    their folder; there, create the folder THEN ask `busy`.
 
     python code/heavy_lock.py status      # who runs now, who is waiting
+    python code/heavy_lock.py busy        # exit 0 if a heavy run holds the lock
 
 Standard library only and no project import, so every script (and the
 student menu) can use it.
@@ -57,6 +66,9 @@ GB = 1024 ** 3
 NEED_GB = {"recon-all": 32.0, "samseg": 16.0, "synthseg": 16.0}
 # Kept for macOS and the user's own apps on top of the analysis.
 SYSTEM_RESERVE_GB = 4.0
+
+# Locks of batches outside this repository (paths; ~ = the running account).
+FOREIGN_LOCKS = ["~/COGAGING/logs_recon-all_8.2.0/.lote_em_execucao"]
 
 RECORD_FIELDS = ["queued", "started", "finished", "project", "kind", "item",
                  "threads", "need_gb", "ram_total_gb", "ram_free_gb_at_start",
@@ -141,6 +153,29 @@ def free_ram_gb():
     except OSError:
         pass
     return 0.0
+
+
+def foreign_locks():
+    """Paths whose existence means another batch (outside this repository)
+    is running heavy work."""
+    env = os.environ.get("PIPELINE_FOREIGN_LOCKS")
+    if env is not None:
+        found = [p for p in env.split(os.pathsep) if p]
+    else:
+        found = list(FOREIGN_LOCKS)
+        listed = os.path.join(lock_dir(), "foreign_locks.txt")
+        try:
+            with open(listed, encoding="utf-8") as f:
+                found += [ln.strip() for ln in f
+                          if ln.strip() and not ln.lstrip().startswith("#")]
+        except OSError:
+            pass
+    return [os.path.expanduser(p) for p in found]
+
+
+def foreign_busy():
+    """The foreign locks that exist right now."""
+    return [p for p in foreign_locks() if os.path.exists(p)]
 
 
 def performance_cores():
@@ -307,6 +342,18 @@ def slot(kind, item, project="", threads="", need_gb=None, record_path=None,
                         handle.close()
                         handle = None
                 if handle is not None:
+                    # Flock first, THEN the other batches' folders (see top).
+                    busy = foreign_busy()
+                    if busy:
+                        handle.close()
+                        handle = None
+                        if told != ("foreign", tuple(busy)):
+                            announce(f"  [queue] {kind} {item}: its turn, but another "
+                                     f"batch is running (lock {busy[0]}); waiting")
+                            told = ("foreign", tuple(busy))
+                        time.sleep(_poll_seconds())
+                        continue
+                if handle is not None:
                     free = free_ram_gb()
                     if free >= need:
                         break
@@ -415,14 +462,21 @@ def run_measured(cmd, **popen_kwargs):
 # ---------------------------------------------------------------------------
 
 def main():
-    if sys.argv[1:2] != ["status"]:
-        sys.exit("usage: python code/heavy_lock.py status")
+    command = sys.argv[1:2]
+    if command == ["busy"]:
+        # For the batches outside this repository: exit 0 while a heavy run holds
+        # the lock here (they wait), 1 when it is free.
+        sys.exit(0 if holder() else 1)
+    if command != ["status"]:
+        sys.exit("usage: python code/heavy_lock.py status | busy")
     base = lock_dir()
     print(f"lock folder : {base}")
     print(f"RAM         : {total_ram_gb():.0f} GB total, {free_ram_gb():.0f} GB free now")
     h = holder(base)
     print("running now : " + (f"{h.get('kind')} {h.get('item')} ({h.get('project')}), "
                               f"since {h.get('started')}" if h else "nothing"))
+    for path in foreign_busy():
+        print(f"other batch : running (lock {path})")
     queue = waiting(base)
     print(f"waiting     : {len(queue)}")
     for i, info in enumerate(queue, start=1):
