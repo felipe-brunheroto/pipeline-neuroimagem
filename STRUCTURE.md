@@ -40,6 +40,7 @@ Pipeline Neuroimagem/
 │   │   │   ├── received/      # legacy BIDS from dcm2bids, untouched (READ-ONLY; site identifiers inside)
 │   │   │   └── session_map.tsv    # exam date <-> ses-N (dates are identifiers: stays here, never in bids/)
 │   │   ├── logs/batch/        # run_batch.py logs and summaries
+│   │   ├── relatorios/        # relatorio_analise.py reports (codes only; stay local)
 │   │   └── bids/              # the de-identified dataset
 │   └── .batch.lock            # machine-wide lock: one batch at a time (OS file lock)
 ├── tests/                     # self-tests on synthetic data (no data committed)
@@ -62,10 +63,12 @@ bids/
 └── derivatives/
     ├── scanner-derived/    # ADC, TRACEW, SWI family, perfusion maps
     ├── defaced/            # face-masked anatomicals (desc-defaced)
-    ├── freesurfer/         # recon-all output (+ stats/, logs/, .failed/ = last unfinished attempt)
+    ├── freesurfer/         # recon-all output (+ stats/cross, stats/long, logs/, .failed/ = last unfinished attempt)
     ├── freesurfer-7.4.1/   # (if any) imported runs of ANOTHER FreeSurfer version, kept apart
     ├── samseg/             # SAMSEG lesions per session + samseg_lesions.tsv
-    └── qc/                 # qc_status.tsv: visual QC pass/fail per session (student menu, item C)
+    ├── qc-intensidade/     # qc_intensity.py: intensity-inhomogeneity QC per session
+    └── qc/                 # qc_status.tsv: visual QC pass/fail per session (student menu, item C);
+                            #   verificacao_freesurfer.tsv: automatic check of every run
 ```
 
 > **code travels, data does not.** `code/`, `Pipeline_Alunos/`, the
@@ -88,13 +91,17 @@ needed. Paths in this table are relative to `projects/<NAME>/`.
 | 4 | `make_derivatives.py` | `…/conversion/` | `bids/derivatives/scanner-derived/` + `bids/sourcedata/{asl,fmap,unknown}/` |
 | 5 | `deface_anat.py` | `bids/sub-*` | `bids/derivatives/defaced/` |
 | 6 | `run_recon_long.py` | `bids/` (or `…/defaced`) | `bids/derivatives/freesurfer/` |
-| 7 | `extract_fs_stats.py` | `bids/derivatives/freesurfer/` | `bids/derivatives/freesurfer/stats/` |
+| 7 | `extract_fs_stats.py` | `bids/derivatives/freesurfer/` | `bids/derivatives/freesurfer/stats/cross/` and `stats/long/` (+ `LEIA-ME.txt`) |
 | 8 | `run_samseg.py` (COGAGING) | `bids/sub-*` (T1w + FLAIR) | `bids/derivatives/samseg/` + `samseg_lesions.tsv` |
 | — | `export_openneuro.py` | `bids/` | validation report + (optional) `deliverable/bids_openneuro/` |
 | P | `pipeline.py import` → `import_inputs.py` (routed by study code) | `inbox/` (moved) or folders given (copied) | `Patient Files/`, `sourcedata/received/`, `sourcedata/session_map.tsv`, `bids/derivatives/freesurfer[-<version>]/`; report in `logs/import/` |
 | B | `run_batch.py` (all of the above that apply, only what is pending) | everything above | the same outputs as the steps + `logs/batch/<run>/` (step logs, `summary.md`, `summary.tsv`), `logs/batch/state.json` |
 | — | `install_schedule.py` | — | `~/Library/LaunchAgents/org.pipeline-neuroimagem.batch.<name>.plist` (nightly `run_batch.py`) |
 | C | student menu, item C (`qc_status.py`) | `bids/derivatives/freesurfer/`, `…/samseg/` | `bids/derivatives/qc/qc_status.tsv` |
+| V | `verificar_freesurfer.py` (also inside every batch) | `bids/derivatives/freesurfer/` (read-only), `logs/batch/` | `bids/derivatives/qc/verificacao_freesurfer.tsv` |
+| Q | `qc_intensity.py` | `bids/derivatives/freesurfer/` (read-only) | `bids/derivatives/qc-intensidade/` |
+| A | `relatorio_analise.py` | `freesurfer/`, `qc/`, `qc-intensidade/`, `bids/sub-*` (headers only) | `relatorios/<YYYYmmdd-HHMM>/` |
+| — | `verificar_e_relatorio_CBR.command` (double-click) | the four rows above, for CBR | the same + a copy on the Desktop (`CBR_relatorio_<date>/`), log in `logs/verificacao/` |
 | S | student menu, item S | `…/conversion/reports/unknown_series_report.csv` | a validated row appended to `series_map.csv` (re-converted by the next batch) |
 
 Re-running steps 3 and 4 is **safe**: each rebuilds only the subtree it owns and
@@ -110,7 +117,8 @@ leaves the others (including the FreeSurfer recon) untouched.
 | Scanner-derived maps (ADC/TRACEW/SWI/perfusion) | `bids/derivatives/scanner-derived/sub-CBR003/` |
 | Defaced anatomicals | `bids/derivatives/defaced/sub-CBR003/` |
 | FreeSurfer surfaces/volumes | `bids/derivatives/freesurfer/sub-CBR003_ses-*/` |
-| Region tables (volume/thickness) | `bids/derivatives/freesurfer/stats/` |
+| Region tables (volume/thickness) | `bids/derivatives/freesurfer/stats/long/` (longitudinal) and `stats/cross/` |
+| Is each FreeSurfer run trustworthy? | `bids/derivatives/qc/verificacao_freesurfer.tsv` |
 | SAMSEG lesions | `bids/derivatives/samseg/sub-CBR003_ses-*/` (COGAGING) |
 | Visual QC decisions | `bids/derivatives/qc/qc_status.tsv` (rows where `subject=sub-CBR003`) |
 | What the nightly batch did with it | `logs/batch/<run>/summary.md` |

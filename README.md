@@ -71,7 +71,11 @@ path-editing is needed when moving the project.
 | `make_derivatives.py` | Builds `bids/derivatives/scanner-derived/` (ADC, TRACEW, SWI, perfusion maps) and the `bids/sourcedata/` scaffolds for raw ASL (partially filled from the DICOMs) and the phase-only field map, plus quarantined `unknown` series. |
 | `deface_anat.py` | Defaces the anatomicals (T1/T2/FLAIR) with FreeSurfer `mideface`, reading `bids/` and writing `bids/derivatives/defaced/` with `desc-defaced` names + a derivatives `dataset_description.json`. Needs FreeSurfer 7.3+. Run AFTER `make_bids.py`. |
 | `run_recon_long.py` | Analysis driver (runs on the **FreeSurfer 8 Mac**): plans + runs the longitudinal stream (cross → base → long) into `bids/derivatives/freesurfer/`. `--dry-run` needs no FreeSurfer. |
-| `extract_fs_stats.py` | Final step: wraps `asegstats2table`/`aparcstats2table` into tidy tables under `bids/derivatives/freesurfer/stats/`. `--dry-run` prints the plan. |
+| `extract_fs_stats.py` | Final step: wraps `asegstats2table`/`aparcstats2table` into tidy tables under `bids/derivatives/freesurfer/stats/`, kept apart in `cross/` (each session on its own) and `long/` (the longitudinal runs, for analyses), with a `LEIA-ME.txt`. A run without the stats file a table needs is left out of that table only (and named in the log). `--dry-run` prints the plan. |
+| `verificar_freesurfer.py` | **Automatic check of every FreeSurfer run** (read-only): ok / suspeita (recon-all.done, but FreeSurfer's log ends in ERRORS, a recon-all.error, an error code in the batch, or a key output missing) / erro / faltando / rodando; values worth looking at first in visual QC (surface holes, eTIV changing between sessions); and the `stats/` tables. Writes `bids/derivatives/qc/verificacao_freesurfer.tsv`; the batch summary and `progresso.py` use it. |
+| `qc_intensity.py` | Intensity-inhomogeneity QC on FreeSurfer runs that already exist (read-only) into `bids/derivatives/qc-intensidade/`; run it with FreeSurfer's `fspython` for the N4-field measure. |
+| `relatorio_analise.py` | **Exploratory analysis report** in Portuguese (HTML; PDF too when Google Chrome is installed) in `projects/<NAME>/relatorios/<date>/`: global and regional change from session 1, morphometric similarity networks, sequence inventory, T1 protocol differences between sessions, intensity QC, methods. Leaves out subjects with a suspect or failed run and sessions failed in visual QC. Standard library only. |
+| `../verificar_e_relatorio_CBR.command` | Double-click on the processing Mac (no typing): remakes the tables, checks every run, writes the report, measures intensity QC, rewrites the report and puts it on the Desktop. Reprocesses nothing. |
 | `run_batch.py` | **Unattended processing** (processing Mac, nightly): runs every step that applies to the project, in order, only for new or unfinished work; safe to re-run at any time. Lock, per-run logs and an end-of-run summary in `projects/<NAME>/logs/batch/`. See [Unattended batch](#unattended-batch-processing-mac). |
 | `install_schedule.py` | Installs/removes the nightly launchd job (`~/Library/LaunchAgents/…plist`): `--all` (what `pipeline.py schedule` uses) runs every study, `--project NAME` one; `--watch` also runs it when a folder is added. |
 | `pipeline.py` | **Plug-and-play front door, all studies at once**: `import` (recognises DICOM CDs, dcm2bids `sub-*`, FreeSurfer runs and old pipeline copies anywhere in the folders given, and routes each by its study code), `run` (inbox, then every study's batch), `schedule`, `status`. |
@@ -262,7 +266,8 @@ Workflow:
 3. **QC** the surfaces (freeview; check the Euler number) before trusting any
    subject.
 4. **Extract metrics** with `python code/extract_fs_stats.py --project CBR` (wraps
-   `asegstats2table` / `aparcstats2table` into `bids/derivatives/freesurfer/stats/`),
+   `asegstats2table` / `aparcstats2table` into `bids/derivatives/freesurfer/stats/cross/`
+   and `.../stats/long/`; use `long/` for change over time),
    then fit mixed-effects models (region ~ clinical_status × time + (1│subject)).
    With N=4 this is a pilot — favour hypothesis-driven ROIs over whole-brain
    vertexwise.
