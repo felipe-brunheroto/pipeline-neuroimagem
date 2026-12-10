@@ -9,14 +9,22 @@ quando terminar.
     python3 code/progresso.py --project CBR --avisar   # acompanha e avisa no fim
 
 O quadro: barra de progresso (sessoes com recon-all.done / sessoes previstas:
-cross, base e long), a SITUACAO (RODANDO, TERMINOU, TERMINOU COM FALHAS ou
-PAROU ANTES DE TERMINAR), o que esta rodando agora e ha quanto tempo, as falhas
-e a previsao de termino (media das sessoes ja terminadas x sessoes que faltam).
+cross, base e long), a SITUACAO (RODANDO, TERMINOU, TERMINOU COM PROBLEMAS,
+TERMINOU COM FALHAS ou PAROU ANTES DE TERMINAR), o que esta rodando agora e ha
+quanto tempo, as falhas e a previsao de termino (media das sessoes ja
+terminadas x sessoes que faltam).
+
+Quando tudo tem recon-all.done, o quadro so diz TERMINOU depois que o batch
+deste projeto acabou (ele ainda faz as tabelas) e depois de conferir, com
+verificar_freesurfer.py, que nenhuma rodada deixou sinal de erro e que o
+resumo do batch (last_summary.tsv) diz OK. Senao: TERMINOU COM PROBLEMAS,
+com as rodadas suspeitas e as etapas do batch que falharam.
 
 Com --avisar, atualiza a cada --intervalo minutos (padrao 5) e, quando nada
 mais estiver rodando:
   * abre uma janela com som no Mac (fica na tela ate alguem clicar OK);
-  * grava  ~/Desktop/<PROJETO>_TERMINOU.txt  (ou _PAROU.txt) com o quadro final.
+  * grava  ~/Desktop/<PROJETO>_TERMINOU.txt  (ou _TERMINOU_COM_PROBLEMAS.txt,
+    _PAROU.txt) com o quadro final.
 O quadro tambem e gravado, a cada atualizacao, em
     /Users/Shared/pipeline-neuroimagem/status_<PROJETO>.txt
 que qualquer conta do Mac le e que da para ver pelo SSH mesmo com o projeto
@@ -39,6 +47,7 @@ from pathlib import Path
 import paths
 import batch_lock
 import run_recon_long as rrl
+import verificar_freesurfer as vf
 
 BAR_WIDTH = 30
 
@@ -134,18 +143,40 @@ def snapshot():
             failed.append(fs_subject)
         else:
             pending.append(fs_subject)
-    batch = batch_lock.is_held(str(paths.BATCH_LOCK))
-    if len(done) == len(runs) and runs:
-        state = "TERMINOU"
-    elif running or batch:
+    batch = our_batch_running()
+    check = None
+    if running or batch:
         state = "RODANDO"
+    elif len(done) == len(runs) and runs:
+        # recon-all.done is not the whole story: a run can leave it and still
+        # report an error, and the batch can fail after the last run (tables).
+        try:
+            check = vf.verify(outliers=False, tables=False)
+        except Exception as exc:                 # never lose the notice over it
+            print(f"  (nao consegui conferir as rodadas: {exc})")
+        state = "TERMINOU COM PROBLEMAS" if check and vf.problems(check) else "TERMINOU"
+        if check and state != "TERMINOU":
+            try:
+                vf.write_tsv(check)
+            except OSError:
+                pass
     elif failed and not pending:
         state = "TERMINOU COM FALHAS"
     else:
         state = "PAROU ANTES DE TERMINAR"
     return {"runs": runs, "done": done, "running": running, "failed": failed,
             "pending": pending, "hours": hours, "batch": batch, "state": state,
-            "now": datetime.now()}
+            "check": check, "now": datetime.now()}
+
+
+def our_batch_running():
+    """True while a batch of THIS project holds the machine-wide lock (a batch
+    of another study does not make this one 'running')."""
+    lock = str(paths.BATCH_LOCK)
+    if not batch_lock.is_held(lock):
+        return False
+    project = (batch_lock.holder(lock) or {}).get("project")
+    return project in (None, "", paths.PROJECT_NAME)
 
 
 # ---------------------------------------------------------------------------
@@ -165,8 +196,25 @@ def board(s):
         mins = int((s["now"] - since).total_seconds() // 60)
         lines.append(f"  agora    : {fs_subject} ({stage}), ha {mins // 60} h {mins % 60:02d} min")
     if not s["running"] and s["state"] == "RODANDO":
-        lines.append("  agora    : batch ativo, entre uma etapa e outra")
+        lines.append("  agora    : batch ativo, entre uma etapa e outra"
+                     + (" (tabelas)" if len(s["done"]) == len(s["runs"]) else ""))
     lines.append("  falhas   : " + (", ".join(s["failed"]) if s["failed"] else "nenhuma"))
+    check = s.get("check")
+    if check:
+        bad = [r["fs_id"] for r in check["rows"] if r["status"] in ("suspeita", "erro")]
+        if bad:
+            lines.append("  suspeitas: " + ", ".join(bad[:4])
+                         + (f" e mais {len(bad) - 4}" if len(bad) > 4 else "")
+                         + " (terminaram com sinal de erro)")
+        b = check["batch"]
+        if b and check["batch_relevant"]:
+            steps = f" ({', '.join(b['failed_steps'])})" if b["failed_steps"] else ""
+            lines.append(f"  batch    : {b['result']}{steps}, terminou "
+                         f"{vf.fmt_when(b['finished'])}")
+        if check["table_problems"]:
+            lines.append(f"  tabelas  : {len(check['table_problems'])} problema(s)")
+        if vf.problems(check):
+            lines.append("  detalhes : bids/derivatives/qc/" + vf.TSV_NAME)
     left = total - n
     if left and s["hours"] and s["state"] == "RODANDO":
         mean = sum(s["hours"]) / len(s["hours"])
@@ -212,15 +260,21 @@ def save_status(text):
 
 def notify(state, text):
     """Janela com som no Mac + arquivo na Mesa."""
-    name = "TERMINOU" if state.startswith("TERMINOU") else "PAROU"
+    name = {"TERMINOU": "TERMINOU", "TERMINOU COM PROBLEMAS": "TERMINOU_COM_PROBLEMAS",
+            "TERMINOU COM FALHAS": "TERMINOU_COM_FALHAS"}.get(state, "PAROU")
     desktop = Path.home() / "Desktop" / f"{paths.PROJECT_NAME}_{name}.txt"
     try:
         desktop.write_text(text + "\n", encoding="utf-8")
     except OSError:
         pass
     title = f"{paths.PROJECT_NAME}: {state}"
-    message = (f"O FreeSurfer do {paths.PROJECT_NAME} {state.lower()}. "
-               f"Avise a Giovanna. Quadro em {desktop.name} na Mesa.")
+    if state == "TERMINOU COM PROBLEMAS":
+        message = (f"O FreeSurfer do {paths.PROJECT_NAME} terminou, mas COM PROBLEMAS: "
+                   f"veja {desktop.name} na Mesa antes de usar os resultados. "
+                   "A maquina esta livre: avise a Giovanna.")
+    else:
+        message = (f"O FreeSurfer do {paths.PROJECT_NAME} {state.lower()}. "
+                   f"Avise a Giovanna. Quadro em {desktop.name} na Mesa.")
     script = (f'display dialog "{message}" with title "{title}" '
               f'buttons {{"OK"}} default button "OK" with icon note')
     try:
@@ -253,7 +307,8 @@ def main():
         # Avisa quando o que estava rodando parou (ou se ja esta tudo pronto).
         # Antes de ver o processamento comecar, so espera: assim da para
         # deixar o --avisar ligado antes de disparar o batch.
-        if s["state"] == "TERMINOU" or (seen_running and s["state"] != "RODANDO"):
+        if s["state"].startswith("TERMINOU") and s["state"] != "TERMINOU COM FALHAS" \
+                or (seen_running and s["state"] != "RODANDO"):
             notify(s["state"], text)
             print(f"\n  Aviso dado ({s['state']}). Pode fechar esta janela.")
             return

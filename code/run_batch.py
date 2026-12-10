@@ -489,8 +489,10 @@ class Stats(Step):
         sig = self.signature()
         if not sig or self.name in run.done_now:
             return [], ""
-        table = paths.FREESURFER_DIR / "stats" / "aseg_volumes.tsv"
-        stale = sig != run.state["signatures"].get(self.name) or not table.exists()
+        import extract_fs_stats as efs
+        stale = (sig != run.state["signatures"].get(self.name)
+                 or efs.missing_tables(str(paths.FREESURFER_DIR),
+                                       str(paths.FREESURFER_DIR / "stats")))
         return (["tables"] if stale else []), ""
 
     def args(self, run):
@@ -722,6 +724,32 @@ class Run:
         for item in qc_status.pending(str(paths.FREESURFER_DIR), str(paths.SAMSEG_DIR),
                                       str(paths.QC_FILE)):
             self.fact("qc", item["kind"], f"{item['subject']}/{item['session']}", "pending")
+        if not self.args.no_freesurfer and paths.FREESURFER_DIR.is_dir():
+            self.check_freesurfer()
+
+    def check_freesurfer(self):
+        """The automatic, read-only check of every FreeSurfer run
+        (verificar_freesurfer.py): suspect or failed runs, sessions to review
+        first, incomplete tables. It never stops the batch."""
+        try:
+            import verificar_freesurfer as vf
+            result = vf.verify()
+            vf.write_tsv(result)
+        except Exception as exc:
+            self.fact("check", "freesurfer", "", "error", f"the check failed: {exc}")
+            return
+        c = result["counts"]
+        self.fact("check", "freesurfer", "", "done",
+                  f"{len(result['rows'])} expected runs: {c['ok']} ok, {c['suspeita']} "
+                  f"suspect, {c['erro']} failed, {c['faltando']} missing, "
+                  f"{c['rodando']} running; {result['tables_checked']} tables checked")
+        for r in result["rows"]:
+            if r["status"] in ("suspeita", "erro"):
+                self.fact("human", "recon-check", r["fs_id"], r["status"], r["reason"])
+        for ident, text in result["flags"]:
+            self.fact("human", "qc-first", ident, "", text)
+        for problem in result["table_problems"]:
+            self.fact("human", "tables-check", "", "", problem)
 
     # --- summary -----------------------------------------------------------
     def write_summary(self):
@@ -764,6 +792,10 @@ class Run:
         if pick("failed"):
             md += ["", "## Failed (retried on the next run)", ""]
             md += [f"- {r[1]} `{r[2]}`: {r[4]}" for r in pick("failed")]
+        if pick("check"):
+            md += ["", "## Automatic FreeSurfer check", ""]
+            md += [f"- {r[4]}" for r in pick("check")]
+            md.append("- details: bids/derivatives/qc/verificacao_freesurfer.tsv")
         human = pick("human")
         md += ["", "## Needs a person", ""]
         md += [f"- {r[1]}{' `' + r[2] + '`' if r[2] else ''}: {r[4]}" for r in human] \
