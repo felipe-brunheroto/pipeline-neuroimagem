@@ -141,17 +141,32 @@ faça commit de `projects/NEUROCOVID/` depois de conferir os campos abaixo.
 |---|---|---|
 | `name`, `title` | NEUROCOVID | nome usado em `--project NEUROCOVID` e no `dataset_description.json` |
 | `input` | dicom | a entrada é DICOM |
-| `subject_prefix`, `subject_pattern`, `code_pattern` | `NCV`, `NCV\d+` | o código do participante, como expressão regular. **`NCV` é um marcador: troque pelo prefixo real dos códigos do NEUROCOVID.** |
+| `subject_prefix`, `subject_pattern`, `code_pattern` | `BRA`, `BRA\d+` | o código do participante, como expressão regular. **`BRA` é o prefixo provável, a confirmar nos nomes das pastas.** |
 | `sessions` | date_order | visitas numeradas pela data do exame |
 | `recon`, `acquisition` | iguais aos do CBR | FreeSurfer com FLAIR para a superfície pial; PASL multi-TI sem M0 e mapa de campo só com fase. Valem só se o protocolo for de fato o mesmo |
 | `steps` | deface e samseg desligados | ligue quando o estudo decidir |
 
 O `subject_pattern` faz o pipeline pegar só o código do participante no nome da
 pasta do exame e ignorar o resto. Sem ele, o nome inteiro da pasta vira o rótulo
-do participante: uma pasta chamada `CD_NCV001_FULANO_DE_TAL_20210315` viraria
-`sub-CDNCV001FULANODETAL20210315`, levando o nome do paciente e a data para
+do participante: uma pasta chamada `CD_BRA001_FULANO_DE_TAL_20210315` viraria
+`sub-CDBRA001FULANODETAL20210315`, levando o nome do paciente e a data para
 dentro do BIDS. O CBR não precisa dele porque o código tem uma regra própria
 para nomes `CBR-NNN.V`, que vale só para o prefixo CBR.
+
+O padrão `BRA\d+` aceita códigos sem separador, como `BRA001`, em qualquer
+posição do nome da pasta (`BRA001`, `CD_BRA001_...`, `BRA001.2`). Um código com
+separador, como `BRA-001` ou `BRA_001`, não casa com esse padrão: a conversão
+para logo no início, avisa qual pasta não tem código e não converte nada. Mudar
+o padrão para aceitar o separador não basta, porque o rótulo sairia
+`sub-BRA-001`, que não é válido em BIDS; nesse caso, o `dicom_to_bids.py`
+precisa de um ajuste pequeno para tirar o separador do rótulo, feito num PR
+próprio e com teste.
+
+O primeiro passo com os dados reais, antes de converter, é olhar só os nomes das
+pastas dos exames (sem abrir os arquivos) e conferir três coisas: se todas têm o
+código, se o código tem separador e se a visita aparece no nome (por exemplo,
+um sufixo `.2`). As respostas decidem o `subject_pattern` e a forma de numerar
+as sessões, descrita a seguir.
 
 As sessões podem ser numeradas de dois jeitos, e a escolha depende de como as
 pastas dos exames do NEUROCOVID são nomeadas.
@@ -168,8 +183,8 @@ visita de 6 meses, a de 12 meses vira ses-2, e não ses-3.
 Pelo sufixo da pasta (`sessions: folder_suffix`, sem `subject_pattern`), o jeito
 do CBR, em que `CBR-901.2` é a visita 2 mesmo que a 1 falte. Para outro prefixo,
 o pipeline só entende o sufixo quando a pasta se chama exatamente
-`<código>.<visita>`, como `NCV-001.2` (vira `sub-NCV001`, ses-2); uma pasta sem
-ponto vira ses-1, e `NCV-001-2` viraria o participante `sub-NCV0012`. Use esta
+`<código>.<visita>`, como `BRA-001.2` (vira `sub-BRA001`, ses-2); uma pasta sem
+ponto vira ses-1, e `BRA-001-2` viraria o participante `sub-BRA0012`. Use esta
 opção só se todas as pastas forem renomeadas assim antes da conversão, sem nome
 de paciente.
 
@@ -193,9 +208,9 @@ participante:
 
 ```
 projects/NEUROCOVID/Patient Files/
-├── NCV001_<qualquer coisa>/     <- exame da 1a visita (o CD inteiro pode ir aqui)
-├── NCV001_<qualquer coisa>/     <- exame da 2a visita: outro nome de pasta, mesmo código
-└── NCV002_<qualquer coisa>/
+├── BRA001_<qualquer coisa>/     <- exame da 1a visita (o CD inteiro pode ir aqui)
+├── BRA001_<qualquer coisa>/     <- exame da 2a visita: outro nome de pasta, mesmo código
+└── BRA002_<qualquer coisa>/
 ```
 
 Dentro de cada pasta, os DICOMs podem estar em qualquer profundidade (até 9
@@ -297,9 +312,9 @@ projects/NEUROCOVID/
 └── bids/
     ├── dataset_description.json, README, CHANGES, .bidsignore
     ├── participants.tsv, participants.json
-    ├── sub-NCV001/
-    │   ├── sub-NCV001_sessions.tsv
-    │   ├── ses-1/anat/sub-NCV001_ses-1_acq-<protocolo>_T1w.nii.gz (+ .json)
+    ├── sub-BRA001/
+    │   ├── sub-BRA001_sessions.tsv
+    │   ├── ses-1/anat/sub-BRA001_ses-1_acq-<protocolo>_T1w.nii.gz (+ .json)
     │   └── ses-2/anat/...
     ├── sourcedata/
     │   ├── conversion/                  <- conversão bruta, relatórios e logs (privado)

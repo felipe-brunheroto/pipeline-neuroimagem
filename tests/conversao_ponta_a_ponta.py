@@ -103,8 +103,8 @@ SERIES = [("AAHead_Scout", False, 3),
 
 # Dois participantes, duas visitas cada. A pasta de cada exame leva o codigo e
 # um "nome de paciente" falso, como num CD real; so o codigo pode sair.
-EXAMES = [("NCV001", "20210315"), ("NCV001", "20211020"),
-          ("NCV002", "20210401"), ("NCV002", "20220110")]
+EXAMES = [("BRA001", "20210315"), ("BRA001", "20211020"),
+          ("BRA002", "20210401"), ("BRA002", "20220110")]
 # Exames do CBR na mesma pasta de projetos, nomeados como no CBR (sufixo = visita).
 EXAMES_CBR = [("CBR-901", "20200210"), ("CBR-901.2", "20200815")]
 
@@ -260,7 +260,7 @@ def main():
 
     # 6. anatomicas em bids/sub-*
     faltando = []
-    for sub in ("sub-NCV001", "sub-NCV002"):
+    for sub in ("sub-BRA001", "sub-BRA002"):
         for ses in ("ses-1", "ses-2"):
             anat = bids / sub / ses / "anat"
             for suf in ("T1w", "T2w", "FLAIR"):
@@ -317,13 +317,13 @@ def main():
                hash_arvore(proj / "Patient Files") == hash_antes)
 
     # 11. re-execucao idempotente
-    h_sub = hash_arvore(bids / "sub-NCV001")
+    h_sub = hash_arvore(bids / "sub-BRA001")
     rc, out = rodar("dicom_to_bids.py", env, "--only-new")
     rc2, _ = rodar("make_bids.py", env)
     res.checar("segunda rodada (--only-new) nao reconverte nada",
                rc == 0 and "Nothing new to convert" in out)
     res.checar("make_bids.py de novo deixa bids/sub-* identico",
-               rc2 == 0 and hash_arvore(bids / "sub-NCV001") == h_sub)
+               rc2 == 0 and hash_arvore(bids / "sub-BRA001") == h_sub)
 
     # 12a. o CBR, na mesma pasta de projetos, continua convertendo como antes
     ok_cbr = True
@@ -334,7 +334,7 @@ def main():
     tem = all(list(a.glob("*_T1w.nii.gz")) and list(a.glob("*_FLAIR.nii.gz")) for a in anat_cbr)
     res.checar("CBR na mesma maquina: CBR-901 e CBR-901.2 viram sub-CBR901 ses-1 e ses-2",
                ok_cbr and tem)
-    cruzado = [p for p in (projetos / "CBR" / "bids").rglob("*") if "NCV" in p.name] + \
+    cruzado = [p for p in (projetos / "CBR" / "bids").rglob("*") if "BRA" in p.name] + \
               [p for p in bids.rglob("*") if "CBR" in p.name]
     res.checar("nenhum arquivo de um estudo dentro do BIDS do outro", not cruzado,
                "; ".join(str(p) for p in cruzado[:3]))
@@ -342,7 +342,7 @@ def main():
     # 12b. roteamento por codigo (pipeline.py), quando o repositorio o tem
     if (CODE / "pipeline.py").is_file():
         teste = ("import pipeline as p; c = p.projects(); "
-                 "print(p.project_of('CBR-901.2', c)[0], p.project_of('CD_NCV001_X_20210315', c)[0])")
+                 "print(p.project_of('CBR-901.2', c)[0], p.project_of('CD_BRA001_X_20210315', c)[0])")
         r = subprocess.run([sys.executable, "-c", teste], cwd=CODE, env=env,
                            capture_output=True, text=True, timeout=60)
         res.checar("pipeline.py manda cada CD ao seu estudo pelo codigo",

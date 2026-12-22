@@ -3,9 +3,9 @@
   "title": "NEUROCOVID",
   "description": "Coorte NEUROCOVID: RM estrutural no mesmo protocolo Siemens Skyra 3T do CBR (com SWI, DWI clinica e, em alguns exames, PASL multi-TI). Confirmar nos DICOMs do estudo.",
   "input": "dicom",
-  "subject_prefix": "NCV",
-  "subject_pattern": "NCV\\d+",
-  "code_pattern": "NCV\\d+",
+  "subject_prefix": "BRA",
+  "subject_pattern": "BRA\\d+",
+  "code_pattern": "BRA\\d+",
   "sessions": "date_order",
   "recon": {"pial": "flair", "flags": []},
   "acquisition": {
@@ -13,5 +13,5 @@
     "fmap": "phase_only"
   },
   "steps": {"deface": false, "samseg": false},
-  "notas_preenchimento": "MODELO, ainda nao e um estudo ativo. (1) NCV e um marcador: troque pelo prefixo real dos codigos do NEUROCOVID em subject_prefix, subject_pattern e code_pattern; o padrao nao pode casar com nomes do CBR (CBR-901...), senao o pipeline.py deixa o CD na inbox por ter codigos de dois estudos. (2) subject_pattern + sessions=date_order: so o codigo sai do nome da pasta, e as visitas viram ses-1, ses-2 pela data. NAO combine subject_pattern com sessions=folder_suffix: nessa combinacao todas as visitas viram ses-1 (veja o guia, secao 6). (3) recon e acquisition copiados do CBR para que os dois estudos sejam processados igual; acquisition so vale se o protocolo do NEUROCOVID for de fato o mesmo (PASL multi-TI sem M0, mapa de campo so com fase). (4) Este campo e ignorado pelo codigo."
+  "notas_preenchimento": "MODELO, ainda nao e um estudo ativo. (1) BRA e o prefixo provavel dos codigos do NEUROCOVID, ainda a confirmar nos nomes das pastas. O padrao BRA\\d+ aceita BRA001 e nomes como CD_BRA001_...; um codigo com separador (BRA-001, BRA_001) nao e encontrado e a conversao para sem converter nada: nesse caso o codigo precisa de um ajuste (guia, secao 6.3); o padrao nao pode casar com nomes do CBR (CBR-901...), senao o pipeline.py deixa o CD na inbox por ter codigos de dois estudos. (2) subject_pattern + sessions=date_order: so o codigo sai do nome da pasta, e as visitas viram ses-1, ses-2 pela data. NAO combine subject_pattern com sessions=folder_suffix: nessa combinacao todas as visitas viram ses-1 (veja o guia, secao 6). (3) recon e acquisition copiados do CBR para que os dois estudos sejam processados igual; acquisition so vale se o protocolo do NEUROCOVID for de fato o mesmo (PASL multi-TI sem M0, mapa de campo so com fase). (4) Este campo e ignorado pelo codigo."
 }

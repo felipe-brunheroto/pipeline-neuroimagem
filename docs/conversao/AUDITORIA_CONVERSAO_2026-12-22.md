@@ -16,8 +16,8 @@ NEUROCOVID não muda nada na conversão do CBR: o modelo fica fora de `projects/
 as regras de série são uma cópia separada e o teste de regressão do CBR
 (`tests/test_cbr_unchanged.py`, saídas byte a byte) continua passando.
 
-Há doze achados. Dois são armadilhas de configuração que o modelo do NEUROCOVID
-já evita (A3 e A12). Dois são erros de documentação ou de dependência que fazem
+Há treze achados. Três são armadilhas de configuração que o modelo do NEUROCOVID
+já evita (A3, A12 e A13). Dois são erros de documentação ou de dependência que fazem
 um passo do README falhar numa máquina nova (A1 e A2, corrigidos neste PR na
 documentação). Os demais são de baixo impacto ou informativos.
 
@@ -82,8 +82,8 @@ jsr:@bids/validator`. Corrigido no README neste PR; no `export_openneuro.py`
 **A3. Sem `subject_pattern`, o nome da pasta vira o rótulo do participante
 (alta para um estudo novo, evitada pelo modelo).** Num projeto sem
 `subject_pattern` e com prefixo diferente de CBR, a pasta
-`CD_NCV001_FULANO_DE_TAL_20210315` viraria `sub-CDNCV001FULANODETAL20210315`, e
-`NCV-001-2` viraria `sub-NCV0012`. O CBR não sofre com isso porque tem uma regra
+`CD_BRA001_FULANO_DE_TAL_20210315` viraria `sub-CDBRA001FULANODETAL20210315`, e
+`BRA-001-2` viraria `sub-BRA0012`. O CBR não sofre com isso porque tem uma regra
 própria para nomes `CBR-NNN.V`; o COGAGING e o modelo do NEUROCOVID usam
 `subject_pattern`.
 
@@ -129,6 +129,15 @@ todas as visitas de um participante. O modelo usa `date_order`; uma trava no
 código que recuse essa combinação não afetaria o CBR nem o COGAGING, que não a
 usam.
 
+**A13. Código com separador vira rótulo BIDS inválido (média, evitada pelo
+modelo).** Com `subject_pattern`, o rótulo é o trecho encontrado no nome da
+pasta, em maiúsculas, sem limpeza. Um padrão que aceite separador transforma
+`BRA-001` em `sub-BRA-001`, inválido em BIDS. O modelo usa `BRA\d+`, que não
+aceita separador; nesse caso a conversão para sem converter nada. Se os códigos
+do NEUROCOVID tiverem separador, o `dicom_to_bids.py` precisa tirar os
+caracteres não alfanuméricos do rótulo, como já faz no caminho sem
+`subject_pattern`.
+
 ## 4. O que não foi verificado
 
 Não foi rodado em macOS nem em Windows neste teste (o repositório declara uso
@@ -147,7 +156,7 @@ npx e links para os documentos novos.
 
 ## Anexo: resultado do teste ponta a ponta (22/12/2026)
 
-Data: 2026-12-22 20:59
+Data: 2026-12-22 21:48
 Python: 3.13.18
 
 | Verificacao | Resultado | Detalhe |
@@ -199,60 +208,60 @@ participants.json
 participants.tsv
 sessions.json
 sourcedata/asl/README
-sourcedata/asl/sub-NCV001/ses-1/perf/sub-NCV001_ses-1_acq-pasl_inv-1800_asl.json
-sourcedata/asl/sub-NCV001/ses-1/perf/sub-NCV001_ses-1_acq-pasl_inv-1800_asl.nii.gz
-sourcedata/asl/sub-NCV001/ses-1/perf/sub-NCV001_ses-1_acq-pasl_inv-1800_aslcontext.tsv
-sourcedata/asl/sub-NCV001/ses-2/perf/sub-NCV001_ses-2_acq-pasl_inv-1800_asl.json
-sourcedata/asl/sub-NCV001/ses-2/perf/sub-NCV001_ses-2_acq-pasl_inv-1800_asl.nii.gz
-sourcedata/asl/sub-NCV001/ses-2/perf/sub-NCV001_ses-2_acq-pasl_inv-1800_aslcontext.tsv
-sourcedata/asl/sub-NCV002/ses-1/perf/sub-NCV002_ses-1_acq-pasl_inv-1800_asl.json
-sourcedata/asl/sub-NCV002/ses-1/perf/sub-NCV002_ses-1_acq-pasl_inv-1800_asl.nii.gz
-sourcedata/asl/sub-NCV002/ses-1/perf/sub-NCV002_ses-1_acq-pasl_inv-1800_aslcontext.tsv
-sourcedata/asl/sub-NCV002/ses-2/perf/sub-NCV002_ses-2_acq-pasl_inv-1800_asl.json
-sourcedata/asl/sub-NCV002/ses-2/perf/sub-NCV002_ses-2_acq-pasl_inv-1800_asl.nii.gz
-sourcedata/asl/sub-NCV002/ses-2/perf/sub-NCV002_ses-2_acq-pasl_inv-1800_aslcontext.tsv
+sourcedata/asl/sub-BRA001/ses-1/perf/sub-BRA001_ses-1_acq-pasl_inv-1800_asl.json
+sourcedata/asl/sub-BRA001/ses-1/perf/sub-BRA001_ses-1_acq-pasl_inv-1800_asl.nii.gz
+sourcedata/asl/sub-BRA001/ses-1/perf/sub-BRA001_ses-1_acq-pasl_inv-1800_aslcontext.tsv
+sourcedata/asl/sub-BRA001/ses-2/perf/sub-BRA001_ses-2_acq-pasl_inv-1800_asl.json
+sourcedata/asl/sub-BRA001/ses-2/perf/sub-BRA001_ses-2_acq-pasl_inv-1800_asl.nii.gz
+sourcedata/asl/sub-BRA001/ses-2/perf/sub-BRA001_ses-2_acq-pasl_inv-1800_aslcontext.tsv
+sourcedata/asl/sub-BRA002/ses-1/perf/sub-BRA002_ses-1_acq-pasl_inv-1800_asl.json
+sourcedata/asl/sub-BRA002/ses-1/perf/sub-BRA002_ses-1_acq-pasl_inv-1800_asl.nii.gz
+sourcedata/asl/sub-BRA002/ses-1/perf/sub-BRA002_ses-1_acq-pasl_inv-1800_aslcontext.tsv
+sourcedata/asl/sub-BRA002/ses-2/perf/sub-BRA002_ses-2_acq-pasl_inv-1800_asl.json
+sourcedata/asl/sub-BRA002/ses-2/perf/sub-BRA002_ses-2_acq-pasl_inv-1800_asl.nii.gz
+sourcedata/asl/sub-BRA002/ses-2/perf/sub-BRA002_ses-2_acq-pasl_inv-1800_aslcontext.tsv
 sourcedata/fmap/README
-sourcedata/fmap/sub-NCV001/ses-1/fmap/sub-NCV001_ses-1_acq-grefieldmapping_phase.json
-sourcedata/fmap/sub-NCV001/ses-1/fmap/sub-NCV001_ses-1_acq-grefieldmapping_phase.nii.gz
-sourcedata/fmap/sub-NCV001/ses-2/fmap/sub-NCV001_ses-2_acq-grefieldmapping_phase.json
-sourcedata/fmap/sub-NCV001/ses-2/fmap/sub-NCV001_ses-2_acq-grefieldmapping_phase.nii.gz
-sourcedata/fmap/sub-NCV002/ses-1/fmap/sub-NCV002_ses-1_acq-grefieldmapping_phase.json
-sourcedata/fmap/sub-NCV002/ses-1/fmap/sub-NCV002_ses-1_acq-grefieldmapping_phase.nii.gz
-sourcedata/fmap/sub-NCV002/ses-2/fmap/sub-NCV002_ses-2_acq-grefieldmapping_phase.json
-sourcedata/fmap/sub-NCV002/ses-2/fmap/sub-NCV002_ses-2_acq-grefieldmapping_phase.nii.gz
+sourcedata/fmap/sub-BRA001/ses-1/fmap/sub-BRA001_ses-1_acq-grefieldmapping_phase.json
+sourcedata/fmap/sub-BRA001/ses-1/fmap/sub-BRA001_ses-1_acq-grefieldmapping_phase.nii.gz
+sourcedata/fmap/sub-BRA001/ses-2/fmap/sub-BRA001_ses-2_acq-grefieldmapping_phase.json
+sourcedata/fmap/sub-BRA001/ses-2/fmap/sub-BRA001_ses-2_acq-grefieldmapping_phase.nii.gz
+sourcedata/fmap/sub-BRA002/ses-1/fmap/sub-BRA002_ses-1_acq-grefieldmapping_phase.json
+sourcedata/fmap/sub-BRA002/ses-1/fmap/sub-BRA002_ses-1_acq-grefieldmapping_phase.nii.gz
+sourcedata/fmap/sub-BRA002/ses-2/fmap/sub-BRA002_ses-2_acq-grefieldmapping_phase.json
+sourcedata/fmap/sub-BRA002/ses-2/fmap/sub-BRA002_ses-2_acq-grefieldmapping_phase.nii.gz
 sourcedata/unknown/README
-sourcedata/unknown/sub-NCV001/ses-1/sub-NCV001_ses-1_series7_zzq_sequencia_misteriosa.json
-sourcedata/unknown/sub-NCV001/ses-1/sub-NCV001_ses-1_series7_zzq_sequencia_misteriosa.nii.gz
-sourcedata/unknown/sub-NCV001/ses-2/sub-NCV001_ses-2_series7_zzq_sequencia_misteriosa.json
-sourcedata/unknown/sub-NCV001/ses-2/sub-NCV001_ses-2_series7_zzq_sequencia_misteriosa.nii.gz
-sourcedata/unknown/sub-NCV002/ses-1/sub-NCV002_ses-1_series7_zzq_sequencia_misteriosa.json
-sourcedata/unknown/sub-NCV002/ses-1/sub-NCV002_ses-1_series7_zzq_sequencia_misteriosa.nii.gz
-sourcedata/unknown/sub-NCV002/ses-2/sub-NCV002_ses-2_series7_zzq_sequencia_misteriosa.json
-sourcedata/unknown/sub-NCV002/ses-2/sub-NCV002_ses-2_series7_zzq_sequencia_misteriosa.nii.gz
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t1mpragesagp2iso_T1w.json
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t1mpragesagp2iso_T1w.nii.gz
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t2spacedafl3sag_FLAIR.json
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t2spacedafl3sag_FLAIR.nii.gz
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t2spacesagp2iso_T2w.json
-sub-NCV001/ses-1/anat/sub-NCV001_ses-1_acq-t2spacesagp2iso_T2w.nii.gz
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t1mpragesagp2iso_T1w.json
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t1mpragesagp2iso_T1w.nii.gz
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t2spacedafl3sag_FLAIR.json
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t2spacedafl3sag_FLAIR.nii.gz
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t2spacesagp2iso_T2w.json
-sub-NCV001/ses-2/anat/sub-NCV001_ses-2_acq-t2spacesagp2iso_T2w.nii.gz
-sub-NCV001/sub-NCV001_sessions.tsv
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t1mpragesagp2iso_T1w.json
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t1mpragesagp2iso_T1w.nii.gz
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t2spacedafl3sag_FLAIR.json
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t2spacedafl3sag_FLAIR.nii.gz
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t2spacesagp2iso_T2w.json
-sub-NCV002/ses-1/anat/sub-NCV002_ses-1_acq-t2spacesagp2iso_T2w.nii.gz
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t1mpragesagp2iso_T1w.json
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t1mpragesagp2iso_T1w.nii.gz
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t2spacedafl3sag_FLAIR.json
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t2spacedafl3sag_FLAIR.nii.gz
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t2spacesagp2iso_T2w.json
-sub-NCV002/ses-2/anat/sub-NCV002_ses-2_acq-t2spacesagp2iso_T2w.nii.gz
-sub-NCV002/sub-NCV002_sessions.tsv
+sourcedata/unknown/sub-BRA001/ses-1/sub-BRA001_ses-1_series7_zzq_sequencia_misteriosa.json
+sourcedata/unknown/sub-BRA001/ses-1/sub-BRA001_ses-1_series7_zzq_sequencia_misteriosa.nii.gz
+sourcedata/unknown/sub-BRA001/ses-2/sub-BRA001_ses-2_series7_zzq_sequencia_misteriosa.json
+sourcedata/unknown/sub-BRA001/ses-2/sub-BRA001_ses-2_series7_zzq_sequencia_misteriosa.nii.gz
+sourcedata/unknown/sub-BRA002/ses-1/sub-BRA002_ses-1_series7_zzq_sequencia_misteriosa.json
+sourcedata/unknown/sub-BRA002/ses-1/sub-BRA002_ses-1_series7_zzq_sequencia_misteriosa.nii.gz
+sourcedata/unknown/sub-BRA002/ses-2/sub-BRA002_ses-2_series7_zzq_sequencia_misteriosa.json
+sourcedata/unknown/sub-BRA002/ses-2/sub-BRA002_ses-2_series7_zzq_sequencia_misteriosa.nii.gz
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t1mpragesagp2iso_T1w.json
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t1mpragesagp2iso_T1w.nii.gz
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t2spacedafl3sag_FLAIR.json
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t2spacedafl3sag_FLAIR.nii.gz
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t2spacesagp2iso_T2w.json
+sub-BRA001/ses-1/anat/sub-BRA001_ses-1_acq-t2spacesagp2iso_T2w.nii.gz
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t1mpragesagp2iso_T1w.json
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t1mpragesagp2iso_T1w.nii.gz
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t2spacedafl3sag_FLAIR.json
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t2spacedafl3sag_FLAIR.nii.gz
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t2spacesagp2iso_T2w.json
+sub-BRA001/ses-2/anat/sub-BRA001_ses-2_acq-t2spacesagp2iso_T2w.nii.gz
+sub-BRA001/sub-BRA001_sessions.tsv
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t1mpragesagp2iso_T1w.json
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t1mpragesagp2iso_T1w.nii.gz
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t2spacedafl3sag_FLAIR.json
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t2spacedafl3sag_FLAIR.nii.gz
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t2spacesagp2iso_T2w.json
+sub-BRA002/ses-1/anat/sub-BRA002_ses-1_acq-t2spacesagp2iso_T2w.nii.gz
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t1mpragesagp2iso_T1w.json
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t1mpragesagp2iso_T1w.nii.gz
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t2spacedafl3sag_FLAIR.json
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t2spacedafl3sag_FLAIR.nii.gz
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t2spacesagp2iso_T2w.json
+sub-BRA002/ses-2/anat/sub-BRA002_ses-2_acq-t2spacesagp2iso_T2w.nii.gz
+sub-BRA002/sub-BRA002_sessions.tsv
 ```
