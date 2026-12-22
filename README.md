@@ -26,6 +26,10 @@ protocol, e.g. CBR's multi-TI PASL without M0 and phase-only field map) and
 `projects/<NAME>/series_map.csv` (that study's scanner series names, checked
 before the shared `code/series_map.csv`, which holds no study's rules).
 
+> **Novo estudo ou primeira conversão?** Guia passo a passo em português, com
+> modelo de configuração e teste com dados sintéticos:
+> [docs/conversao/GUIA_CONVERSAO_DICOM_BIDS.md](docs/conversao/GUIA_CONVERSAO_DICOM_BIDS.md).
+
 > **New Mac, new data? Start with [QUICKSTART.md](QUICKSTART.md):** one
 > `git clone` and `start.command` set everything up, import DICOM CDs, dcm2bids
 > BIDS, finished FreeSurfer runs or an old copy of the pipeline into the right
@@ -101,10 +105,12 @@ approved methods (never through GitHub, cloud drives or chat).
 ```bash
 git clone https://github.com/felipe-brunheroto/pipeline-neuroimagem.git
 cd pipeline-neuroimagem
-python3 -m pip install -r requirements.txt pytest
+python3 -m pip install -r requirements.txt -r requirements-dev.txt
 python3 -m pytest tests -q          # synthetic data only; ~1 min, all must pass
 ```
 
+- **How the team works in this one repository** (what the processing Mac runs,
+  branches, reviews, version tags): [docs/COLABORACAO.md](docs/COLABORACAO.md).
 - **Change code on a branch and open a pull request**; another author reviews
   before it goes into `main`. Run `python3 -m pytest tests -q` before pushing.
   A change to shared code must keep `tests/test_cbr_unchanged.py` green (CBR
@@ -205,8 +211,8 @@ automatically (by name or DICOM `ImageType`); resting-state becomes
 `TaskName`.
 
 To verify `bids/` is BIDS-valid, run the official validator on a machine that
-has it (e.g. the processing Mac): `deno run -A jsr:@bids/validator bids`,
-or `npx @bids/validator bids`. A quick local sanity check: `pip install pybids`
+has it (e.g. the processing Mac): `deno run -A jsr:@bids/validator bids`
+(the npm package `@bids/validator` does not exist; use Deno). A quick local sanity check: `pip install pybids`
 then `python -c "from bids import BIDSLayout; print(BIDSLayout('bids'))"`.
 The data never leaves the machine in any case.
 
