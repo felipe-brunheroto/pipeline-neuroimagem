@@ -1,0 +1,7 @@
+# Para rodar os testes (python -m pytest tests -q) e o teste de conversao
+# com dados sinteticos (python tests/conversao_ponta_a_ponta.py).
+# Instale junto com requirements.txt:
+#     python -m pip install -r requirements.txt -r requirements-dev.txt
+pytest
+numpy
+nibabel
