@@ -1,0 +1,29 @@
+match_type,pattern,datatype,suffix,entities,derived,notes
+# Regras de series do NEUROCOVID (mesmas colunas de code/series_map.csv). Lidas
+# ANTES do mapa compartilhado e das palavras-chave internas, e so para este
+# estudo. Comparadas com a SeriesDescription em minusculas; a primeira que casar
+# decide.
+#
+# O NEUROCOVID usa o mesmo protocolo Siemens Skyra 3T do CBR, entao as regras
+# abaixo sao copia exata das de projects/CBR/series_map.csv. Elas ficam
+# duplicadas de proposito: cada estudo tem o seu arquivo, e mudar este nunca
+# muda como o CBR e convertido. Se uma regra mudar para corrigir o protocolo,
+# mude nos dois arquivos, para que os dois estudos continuem comparaveis.
+#
+# Na primeira conversao, confira bids/sourcedata/conversion/reports/
+# unknown_series_report.csv: qualquer serie que o NEUROCOVID tenha e o CBR nao
+# aparece ali, com uma linha pronta em series_map_additions.csv.
+#
+substring,t1_mprage,anat,T1w,,,Siemens MPRAGE structural
+substring,t2_space_da-fl3,anat,FLAIR,,,3D FLAIR (T2-SPACE variant) -- check before t2_space
+substring,t2_space,anat,T2w,,,3D T2-SPACE structural
+substring,axial difusao_adc,dwi,dwi,desc=ADC,yes,scanner-derived ADC map (no bvec)
+substring,axial difusao_tracew,dwi,dwi,desc=traceweighted,yes,scanner-derived trace-weighted (no bvec)
+substring,gre_field_mapping,fmap,phasediff,,,phase-only here -- magnitude not acquired (see sourcedata/fmap)
+regex,asl_3d_\d+,perf,asl,,,PASL multi-TI (TI/PLD is in the name; see sourcedata/asl)
+exact,perfusion_weighted,perf,,desc=perfusionWeighted,yes,scanner-derived perfusion map
+substring,swi_images,swi,swi,desc=swi,yes,SWI combined image
+substring,mag_images,swi,swi,desc=mag,yes,SWI magnitude
+substring,pha_images,swi,swi,desc=phase,yes,SWI phase
+substring,mip_images,swi,swi,desc=minIP,yes,SWI minimum-intensity projection
+substring,aahead_scout,misc,,,,localizer -- not BIDS data

@@ -31,15 +31,19 @@ O que e verificado
  3. validation_report.csv nao tem nenhuma linha MISMATCH.
  4. A serie desconhecida aparece no unknown_series_report.csv (e nao e descartada).
  5. deidentify_sidecars.py, make_bids.py e make_derivatives.py terminam sem erro.
- 6. bids/sub-*/ses-*/anat tem T1w e FLAIR para cada visita, com JSON.
+ 6. bids/sub-*/ses-*/anat tem T1w, T2w e FLAIR para cada visita, com JSON
+    (series com os nomes do protocolo Skyra 3T do CBR e do NEUROCOVID).
  7. Nenhum campo identificador sobra em nenhum JSON dentro de bids/.
  8. Nenhum identificador falso (nome, ID, instituicao, nome da pasta) aparece em
     nenhum nome de arquivo nem no conteudo de nenhum arquivo de texto de bids/.
  9. As datas de exame nao aparecem em bids/ (ficam so em sourcedata/session_map.tsv).
 10. Os DICOMs originais nao foram alterados (hash antes e depois).
 11. Rodar de novo (--only-new) nao reconverte nada e nao muda bids/sub-*.
-12. export_openneuro.py (checagens pre-envio) passa.
-13. Opcional (--validador): o validador BIDS oficial nao relata erros.
+12. O CBR, com a configuracao real do repositorio e na mesma pasta de projetos,
+    converte como antes; nenhum arquivo de um estudo vai para o outro; o
+    pipeline.py manda cada CD ao seu estudo pelo codigo.
+13. export_openneuro.py (checagens pre-envio) passa.
+14. Opcional (--validador): o validador BIDS oficial nao relata erros.
 """
 
 import argparse
@@ -62,7 +66,8 @@ except ImportError as err:
 
 REPO = Path(__file__).resolve().parent.parent
 CODE = REPO / "code"
-MODELO = REPO / "docs" / "conversao" / "modelo_novo_estudo"
+MODELO = REPO / "docs" / "conversao" / "modelo_neurocovid"
+CBR_CONF = REPO / "projects" / "CBR"
 
 # Valores falsos gravados em todos os DICOMs sinteticos. Nenhum pode aparecer na saida.
 FALSOS = {
@@ -86,16 +91,22 @@ CAMPOS_IDENTIFICADORES = [
     "StudyDescription", "ReferringPhysicianName",
 ]
 
-# Series de cada exame: (SeriesDescription, 3D?, numero de cortes)
-SERIES = [("survey", False, 3),
-          ("T1 3D MPRAGE SAG", True, 8),
-          ("3D FLAIR SAG", True, 8),
+# Series de cada exame, com os nomes do protocolo Siemens Skyra 3T que o CBR e o
+# NEUROCOVID compartilham: (SeriesDescription, 3D?, numero de cortes)
+SERIES = [("AAHead_Scout", False, 3),
+          ("t1_mprage_sag_p2_iso", True, 8),
+          ("t2_space_da-fl3_sag", True, 8),
+          ("t2_space_sag_p2_iso", True, 8),
+          ("asl_3d_1800", False, 2),
+          ("gre_field_mapping", False, 2),
           ("zzq_sequencia_misteriosa", False, 3)]
 
 # Dois participantes, duas visitas cada. A pasta de cada exame leva o codigo e
 # um "nome de paciente" falso, como num CD real; so o codigo pode sair.
-EXAMES = [("COV001", "20210315"), ("COV001", "20211020"),
-          ("COV002", "20210401"), ("COV002", "20220110")]
+EXAMES = [("NCV001", "20210315"), ("NCV001", "20211020"),
+          ("NCV002", "20210401"), ("NCV002", "20220110")]
+# Exames do CBR na mesma pasta de projetos, nomeados como no CBR (sufixo = visita).
+EXAMES_CBR = [("CBR-901", "20200210"), ("CBR-901.2", "20200815")]
 
 
 def escrever_serie(pasta, descricao, e_3d, n_cortes, numero, estudo, linhas=16):
@@ -165,8 +176,8 @@ def hash_arvore(raiz):
     return h.hexdigest()
 
 
-def rodar(script, env, *args):
-    cmd = [sys.executable, str(CODE / script), "--project", "COVID", *args]
+def rodar(script, env, *args, projeto="NEUROCOVID"):
+    cmd = [sys.executable, str(CODE / script), "--project", projeto, *args]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1800)
     return r.returncode, r.stdout + r.stderr
 
@@ -194,7 +205,7 @@ def main():
 
     tmp = Path(tempfile.mkdtemp(prefix="teste_dicom_bids_"))
     projetos = tmp / "projects"
-    proj = projetos / "COVID"
+    proj = projetos / "NEUROCOVID"
     (proj / "Patient Files").mkdir(parents=True)
     shutil.copy(MODELO / "project.json", proj / "project.json")
     shutil.copy(MODELO / "series_map.csv", proj / "series_map.csv")
@@ -204,6 +215,13 @@ def main():
     for codigo, data in EXAMES:
         fazer_exame(proj / "Patient Files" / f"CD_{codigo}_QUIXOTEFAKE_ZEBULON_{data}", data)
     hash_antes = hash_arvore(proj / "Patient Files")
+    # O CBR, com a configuracao real do repositorio, ao lado do NEUROCOVID.
+    cbr = projetos / "CBR"
+    (cbr / "Patient Files").mkdir(parents=True)
+    for f in ("project.json", "series_map.csv"):
+        shutil.copy(CBR_CONF / f, cbr / f)
+    for pasta, data in EXAMES_CBR:
+        fazer_exame(cbr / "Patient Files" / pasta, data)
 
     env = dict(os.environ, PIPELINE_PROJECTS_DIR=str(projetos), PYTHONDONTWRITEBYTECODE="1")
     env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
@@ -242,16 +260,16 @@ def main():
 
     # 6. anatomicas em bids/sub-*
     faltando = []
-    for sub in ("sub-COV001", "sub-COV002"):
+    for sub in ("sub-NCV001", "sub-NCV002"):
         for ses in ("ses-1", "ses-2"):
             anat = bids / sub / ses / "anat"
-            for suf in ("T1w", "FLAIR"):
+            for suf in ("T1w", "T2w", "FLAIR"):
                 niis = list(anat.glob(f"*_{suf}.nii.gz"))
                 jsons = list(anat.glob(f"*_{suf}.json"))
                 if not niis or not jsons:
                     faltando.append(f"{sub}/{ses}/{suf}")
-    res.checar("T1w e FLAIR com JSON em todas as 4 visitas", not faltando,
-               ", ".join(faltando) if faltando else "4 visitas x 2 imagens")
+    res.checar("T1w, T2w e FLAIR com JSON em todas as 4 visitas", not faltando,
+               ", ".join(faltando) if faltando else "4 visitas x 3 imagens")
 
     # 7. campos identificadores em JSON
     sobras = []
@@ -299,13 +317,36 @@ def main():
                hash_arvore(proj / "Patient Files") == hash_antes)
 
     # 11. re-execucao idempotente
-    h_sub = hash_arvore(bids / "sub-COV001")
+    h_sub = hash_arvore(bids / "sub-NCV001")
     rc, out = rodar("dicom_to_bids.py", env, "--only-new")
     rc2, _ = rodar("make_bids.py", env)
     res.checar("segunda rodada (--only-new) nao reconverte nada",
                rc == 0 and "Nothing new to convert" in out)
     res.checar("make_bids.py de novo deixa bids/sub-* identico",
-               rc2 == 0 and hash_arvore(bids / "sub-COV001") == h_sub)
+               rc2 == 0 and hash_arvore(bids / "sub-NCV001") == h_sub)
+
+    # 12a. o CBR, na mesma pasta de projetos, continua convertendo como antes
+    ok_cbr = True
+    for script in ("dicom_to_bids.py", "deidentify_sidecars.py", "make_bids.py"):
+        rc, out = rodar(script, env, projeto="CBR")
+        ok_cbr = ok_cbr and rc == 0
+    anat_cbr = [projetos / "CBR" / "bids" / "sub-CBR901" / ses / "anat" for ses in ("ses-1", "ses-2")]
+    tem = all(list(a.glob("*_T1w.nii.gz")) and list(a.glob("*_FLAIR.nii.gz")) for a in anat_cbr)
+    res.checar("CBR na mesma maquina: CBR-901 e CBR-901.2 viram sub-CBR901 ses-1 e ses-2",
+               ok_cbr and tem)
+    cruzado = [p for p in (projetos / "CBR" / "bids").rglob("*") if "NCV" in p.name] + \
+              [p for p in bids.rglob("*") if "CBR" in p.name]
+    res.checar("nenhum arquivo de um estudo dentro do BIDS do outro", not cruzado,
+               "; ".join(str(p) for p in cruzado[:3]))
+
+    # 12b. roteamento por codigo (pipeline.py), quando o repositorio o tem
+    if (CODE / "pipeline.py").is_file():
+        teste = ("import pipeline as p; c = p.projects(); "
+                 "print(p.project_of('CBR-901.2', c)[0], p.project_of('CD_NCV001_X_20210315', c)[0])")
+        r = subprocess.run([sys.executable, "-c", teste], cwd=CODE, env=env,
+                           capture_output=True, text=True, timeout=60)
+        res.checar("pipeline.py manda cada CD ao seu estudo pelo codigo",
+                   r.stdout.split() == ["CBR", "NEUROCOVID"], (r.stdout + r.stderr).strip()[-200:])
 
     # 12. checagens pre-envio
     rc, out = rodar("export_openneuro.py", env)

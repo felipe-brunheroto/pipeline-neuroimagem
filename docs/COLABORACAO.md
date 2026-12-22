@@ -56,8 +56,8 @@ fizer o merge por último resolve o conflito; vale combinar antes.
 
 ## Como um estudo novo entra
 
-1. Num ramo novo, copie `docs/conversao/modelo_novo_estudo/` para
-   `projects/<NOME>/` e preencha o `project.json` (prefixo e padrão do código dos
+1. Num ramo novo, copie o modelo (por exemplo, `docs/conversao/modelo_neurocovid/`)
+   para `projects/<NOME>/` e preencha o `project.json` (prefixo e padrão do código dos
    participantes) e, aos poucos, o `series_map.csv`. O guia
    `docs/conversao/GUIA_CONVERSAO_DICOM_BIDS.md` explica cada campo.
 2. Rode o teste sintético e os testes do repositório.

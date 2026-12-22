@@ -2,7 +2,7 @@
 
 Guia em português da parte do pipeline que converte DICOM em NIfTI, monta o BIDS
 e valida cada etapa. Serve para quem vai preparar um estudo novo (o exemplo ao
-longo do texto é um projeto chamado COVID). O restante do pipeline (FreeSurfer,
+longo do texto é o NEUROCOVID, que usa o mesmo protocolo do CBR). O restante do pipeline (FreeSurfer,
 SAMSEG, processamento noturno, menu dos alunos) está no `README.md`, no
 `STRUCTURE.md` e no `QUICKSTART.md`. A auditoria feita em 22/12/2026 está em
 `docs/conversao/AUDITORIA_CONVERSAO_2026-12-22.md`, e o modo de trabalhar em
@@ -14,19 +14,19 @@ Doze arquivos de `code/` fazem a conversão e não dependem do resto do pipeline
 `paths.py`, `check_environment.py`, `setup_workspace.py`,
 `series_classifier.py`, `series_map.csv`, `session_map.py`, `dicom_to_bids.py`,
 `deidentify_sidecars.py`, `make_bids.py`, `make_derivatives.py`,
-`export_openneuro.py` e `import_bids.py`. O modelo de configuração de um estudo
-novo está em `docs/conversao/modelo_novo_estudo/`, e o teste com dados
+`export_openneuro.py` e `import_bids.py`. O modelo de configuração do NEUROCOVID
+está em `docs/conversao/modelo_neurocovid/`, e o teste com dados
 sintéticos, em `tests/conversao_ponta_a_ponta.py`.
 
 ## 2. Visão geral
 
 O pipeline tem cinco etapas de conversão e uma de checagem final. Cada etapa é
-um script em `code/`, roda com `python code/<script>.py --project COVID` a partir
+um script em `code/`, roda com `python code/<script>.py --project NEUROCOVID` a partir
 da raiz do repositório e lê o que a etapa anterior escreveu.
 
 | Etapa | Script | Lê | Escreve |
 |---|---|---|---|
-| 0 | `check_environment.py` | nada | só um relatório na tela; cria `projects/COVID/Patient Files/` se não existir |
+| 0 | `check_environment.py` | nada | só um relatório na tela; cria `projects/NEUROCOVID/Patient Files/` se não existir |
 | 1 | `dicom_to_bids.py` | `Patient Files/` | `bids/sourcedata/conversion/` com os NIfTI, `provenance.csv`, `validation_report.csv`, `conversion_log.txt` e `reports/` |
 | 2 | `deidentify_sidecars.py` | `bids/sourcedata/conversion/` | os mesmos JSON, sem campos de instituição e equipamento, e `deidentification_log.txt` |
 | 3 | `make_bids.py` | `provenance.csv` | o BIDS bruto em `bids/sub-*/ses-*/anat/` (T1w, T2w, FLAIR) e, quando a tarefa é conhecida, `func/` (BOLD), mais os arquivos do conjunto de dados |
@@ -82,77 +82,120 @@ registro do npm; use o Deno.
 python tests/conversao_ponta_a_ponta.py --validador
 ```
 
-O teste fabrica, numa pasta temporária, quatro exames DICOM falsos (dois
-participantes com duas visitas cada), com nome de paciente, instituição e
-número de série inventados. Roda todas as etapas usando o modelo de
-`docs/conversao/modelo_novo_estudo/` e confere 16 pontos: que cada etapa termina sem erro, que o
-`validation_report.csv` não tem divergências, que a série desconhecida é
-relatada e não descartada, que T1w e FLAIR existem em todas as visitas, que
-nenhum identificador falso aparece em nenhum arquivo de `bids/`, que as datas
-dos exames não entram em `bids/`, que os DICOMs originais não mudam, que rodar
-de novo não muda nada e que o validador oficial não relata erros. Deve
+O teste fabrica, numa pasta temporária, quatro exames DICOM falsos do
+NEUROCOVID (dois participantes com duas visitas cada) e dois do CBR, com os
+nomes de série do protocolo Skyra 3T e com nome de paciente, instituição e
+número de série inventados. Roda todas as etapas com o modelo de
+`docs/conversao/modelo_neurocovid/` e, ao lado, o CBR com a configuração real de
+`projects/CBR/`. Confere 19 pontos e, com `--validador`, mais um: que cada etapa
+termina sem erro, que o `validation_report.csv` não tem divergências, que a
+série desconhecida é relatada e não descartada, que T1w, T2w e FLAIR existem em
+todas as visitas, que nenhum identificador falso aparece em nenhum arquivo de
+`bids/`, que as datas dos exames não entram em `bids/`, que os DICOMs originais
+não mudam, que rodar de novo não muda nada, que o CBR continua convertendo como
+antes, que nenhum arquivo de um estudo entra no BIDS do outro, que cada CD vai
+para o estudo certo pelo código e que o validador oficial não relata erros. Deve
 terminar com TUDO OK. Se algo falhar, a linha diz o quê; não siga para os dados
 reais antes de resolver.
 
-## 6. Configurar o projeto COVID
+## 6. Configurar o NEUROCOVID
 
-Cada estudo tem uma pasta em `projects/` com dois arquivos de configuração. Para
-criar a do estudo novo, copie o modelo:
+### 6.1 NEUROCOVID e CBR: mesmo protocolo, estudos separados
+
+O NEUROCOVID usa o mesmo protocolo de imagem do CBR (Siemens Skyra 3T). No
+pipeline, os dois são estudos separados, cada um com sua pasta em `projects/`,
+seus participantes, seu `bids/` e seus registros, e dividem só o código. Isso
+evita que um mexa no outro e, ao mesmo tempo, permite compará-los: as regras de
+série, os fatos do protocolo (`acquisition`) e as opções do FreeSurfer
+(`recon`) do modelo são cópias exatas das do CBR, de modo que as mesmas imagens
+recebem o mesmo tratamento nos dois estudos.
+
+Três cuidados mantêm os dois estudos sem conflito. Os códigos de participante
+precisam ser distinguíveis: o `code_pattern` do NEUROCOVID não pode casar com
+nomes do CBR (`CBR-003`, `CBR-003.2`) nem o do CBR com os do NEUROCOVID; quando
+um nome casa com os dois, o `pipeline.py` deixa o CD na `inbox/` e avisa, sem
+adivinhar. As regras de série ficam duplicadas, uma cópia por estudo: mudar
+`projects/NEUROCOVID/series_map.csv` não muda o CBR e vice-versa, então uma
+correção de protocolo precisa ser feita nos dois arquivos. E nada no
+`projects/CBR/` precisa mudar para o NEUROCOVID entrar; o título do CBR ainda é
+"CBR / NEUROCOVID", e trocá-lo mudaria o `dataset_description.json` do CBR, então
+é uma decisão à parte.
+
+### 6.2 Criar a pasta do estudo
 
 ```bash
-mkdir -p projects/COVID
-cp docs/conversao/modelo_novo_estudo/project.json docs/conversao/modelo_novo_estudo/series_map.csv projects/COVID/
-python code/check_environment.py --project COVID
+mkdir -p projects/NEUROCOVID
+cp docs/conversao/modelo_neurocovid/project.json docs/conversao/modelo_neurocovid/series_map.csv projects/NEUROCOVID/
+python code/check_environment.py --project NEUROCOVID
 ```
 
-A última linha deve terminar com GOOD TO GO e cria `projects/COVID/Patient
+A última linha deve terminar com GOOD TO GO e cria `projects/NEUROCOVID/Patient
 Files/` com um LEIA-ME dentro. O modelo fica fora de `projects/` de propósito:
 toda pasta com `project.json` em `projects/` vira um estudo ativo, e o
 processamento noturno do Mac (`pipeline.py run`) passa a tratá-la. Por isso, só
-faça commit de `projects/COVID/` depois de conferir os campos abaixo.
+faça commit de `projects/NEUROCOVID/` depois de conferir os campos abaixo.
 
-O `project.json` define como o estudo é lido:
+### 6.3 O `project.json`
 
 | Campo | Valor no modelo | O que significa |
 |---|---|---|
-| `name` | COVID | nome usado em `--project COVID` |
-| `title` | a definir | entra em `dataset_description.json` |
+| `name`, `title` | NEUROCOVID | nome usado em `--project NEUROCOVID` e no `dataset_description.json` |
 | `input` | dicom | a entrada é DICOM |
-| `subject_prefix`, `subject_pattern`, `code_pattern` | `COV`, `COV\d+` | o código do participante, como expressão regular. **Troque `COV` pelo prefixo real dos códigos do estudo.** |
+| `subject_prefix`, `subject_pattern`, `code_pattern` | `NCV`, `NCV\d+` | o código do participante, como expressão regular. **`NCV` é um marcador: troque pelo prefixo real dos códigos do NEUROCOVID.** |
 | `sessions` | date_order | visitas numeradas pela data do exame |
-| `steps` | deface e samseg desligados | defacing e lesões de substância branca ficam desligados até o estudo decidir |
+| `recon`, `acquisition` | iguais aos do CBR | FreeSurfer com FLAIR para a superfície pial; PASL multi-TI sem M0 e mapa de campo só com fase. Valem só se o protocolo for de fato o mesmo |
+| `steps` | deface e samseg desligados | ligue quando o estudo decidir |
 
-Dois campos merecem atenção. O `subject_pattern` faz o pipeline pegar só o
-código do participante no nome da pasta do exame e ignorar o resto. Sem ele, o
-nome inteiro da pasta vira o rótulo do participante: uma pasta chamada
-`CD_COV001_FULANO_DE_TAL_20210315` viraria `sub-CDCOV001FULANODETAL20210315`,
-levando o nome do paciente e a data para dentro do BIDS. Por isso o modelo já
-vem com ele preenchido. O `sessions: date_order` numera as visitas de cada
-participante como ses-1, ses-2, na ordem das datas dos exames. O mapa entre data
-e número fica em `projects/COVID/sourcedata/session_map.tsv`, fora de `bids/`,
+O `subject_pattern` faz o pipeline pegar só o código do participante no nome da
+pasta do exame e ignorar o resto. Sem ele, o nome inteiro da pasta vira o rótulo
+do participante: uma pasta chamada `CD_NCV001_FULANO_DE_TAL_20210315` viraria
+`sub-CDNCV001FULANODETAL20210315`, levando o nome do paciente e a data para
+dentro do BIDS. O CBR não precisa dele porque o código tem uma regra própria
+para nomes `CBR-NNN.V`, que vale só para o prefixo CBR.
+
+As sessões podem ser numeradas de dois jeitos, e a escolha depende de como as
+pastas dos exames do NEUROCOVID são nomeadas.
+
+Pela data (`sessions: date_order`, com `subject_pattern`), o padrão do modelo e
+o que o COGAGING usa. Serve para qualquer nome de pasta que contenha o código.
+As visitas viram ses-1, ses-2, na ordem das datas; o mapa entre data e número
+fica em `projects/NEUROCOVID/sourcedata/session_map.tsv`, fora de `bids/`,
 porque datas são identificadoras. Os números nunca mudam depois de atribuídos;
 se chegar um exame mais antigo que um já numerado, a conversão para e pede uma
-decisão humana.
+decisão humana. Uma diferença em relação ao CBR: se um participante faltar à
+visita de 6 meses, a de 12 meses vira ses-2, e não ses-3.
 
-O `series_map.csv` ensina ao pipeline o nome de cada sequência do protocolo.
-Comece com ele vazio (só o cabeçalho e os comentários), como no modelo. Na
-primeira conversão, toda série que o pipeline não reconhecer vai para
-`bids/sourcedata/unknown/` e aparece num relatório, com uma linha pronta para
-você completar (seção 9). Se o protocolo do COVID for o mesmo Siemens Skyra 3T
-do CBR, `projects/CBR/series_map.csv` serve de modelo; copie só as regras que
-você conferir nos DICOMs do COVID.
+Pelo sufixo da pasta (`sessions: folder_suffix`, sem `subject_pattern`), o jeito
+do CBR, em que `CBR-003.2` é a visita 2 mesmo que a 1 falte. Para outro prefixo,
+o pipeline só entende o sufixo quando a pasta se chama exatamente
+`<código>.<visita>`, como `NCV-001.2` (vira `sub-NCV001`, ses-2); uma pasta sem
+ponto vira ses-1, e `NCV-001-2` viraria o participante `sub-NCV0012`. Use esta
+opção só se todas as pastas forem renomeadas assim antes da conversão, sem nome
+de paciente.
+
+Não combine `subject_pattern` com `sessions: folder_suffix`: nessa combinação o
+código ignora o sufixo e todas as visitas de um participante recebem o mesmo
+rótulo ses-1.
+
+### 6.4 O `series_map.csv`
+
+O `series_map.csv` ensina ao pipeline o nome de cada sequência do protocolo. O
+do modelo já traz as regras do CBR (T1 MPRAGE, FLAIR e T2 SPACE, ADC e TRACEW,
+mapa de campo, ASL, SWI, localizador). Na primeira conversão, qualquer série que
+o NEUROCOVID tenha e o CBR não tenha vai para `bids/sourcedata/unknown/` e
+aparece num relatório, com uma linha pronta para você completar (seção 9).
 
 ## 7. Estrutura de entrada
 
 Cada exame (um participante numa visita) vai numa pasta própria dentro de
-`projects/COVID/Patient Files/`, e o nome da pasta precisa conter o código do
+`projects/NEUROCOVID/Patient Files/`, e o nome da pasta precisa conter o código do
 participante:
 
 ```
-projects/COVID/Patient Files/
-├── COV001_<qualquer coisa>/     <- exame da 1a visita (o CD inteiro pode ir aqui)
-├── COV001_<qualquer coisa>/     <- exame da 2a visita: outro nome de pasta, mesmo código
-└── COV002_<qualquer coisa>/
+projects/NEUROCOVID/Patient Files/
+├── NCV001_<qualquer coisa>/     <- exame da 1a visita (o CD inteiro pode ir aqui)
+├── NCV001_<qualquer coisa>/     <- exame da 2a visita: outro nome de pasta, mesmo código
+└── NCV002_<qualquer coisa>/
 ```
 
 Dentro de cada pasta, os DICOMs podem estar em qualquer profundidade (até 9
@@ -168,23 +211,23 @@ pipeline.
 ## 8. Como rodar, passo a passo
 
 Todos os comandos rodam a partir da raiz do repositório, com o ambiente ativado.
-Com mais de um estudo em `projects/`, o `--project COVID` é obrigatório.
+Com mais de um estudo em `projects/`, o `--project NEUROCOVID` é obrigatório.
 
 ```bash
 # 1. Converter, organizar e validar
-python code/dicom_to_bids.py --project COVID
+python code/dicom_to_bids.py --project NEUROCOVID
 
 # 2. Remover identificadores de instituição e equipamento dos JSON
-python code/deidentify_sidecars.py --project COVID
+python code/deidentify_sidecars.py --project NEUROCOVID
 
 # 3. Montar o BIDS bruto (anatômicas e BOLD)
-python code/make_bids.py --project COVID
+python code/make_bids.py --project NEUROCOVID
 
 # 4. Derivados do scanner, ASL, mapa de campo e séries desconhecidas
-python code/make_derivatives.py --project COVID
+python code/make_derivatives.py --project NEUROCOVID
 
 # 5. Checagens antes de compartilhar e validador oficial
-python code/export_openneuro.py --project COVID --validate
+python code/export_openneuro.py --project NEUROCOVID --validate
 ```
 
 As etapas 1 e 2 são uma unidade: entre elas, os JSON da conversão ainda têm o
@@ -197,7 +240,7 @@ etapa 1 com `--only-new`. Ela converte só os exames que ainda não estão em
 passou a reconhecer. Depois, repita as etapas 2 a 5.
 
 ```bash
-python code/dicom_to_bids.py --project COVID --only-new
+python code/dicom_to_bids.py --project NEUROCOVID --only-new
 ```
 
 ## 9. Como validar
@@ -218,7 +261,7 @@ nenhuma regra reconheceu aparece ali com as pistas do DICOM (descrição da
 série, modalidade, ImageType, sequência e número de arquivos). O arquivo `reports/series_map_additions.csv` tem
 uma linha pronta por série: preencha `datatype` (anat, func, dwi, fmap, perf,
 swi, misc) e `suffix` (T1w, T2w, FLAIR, bold, dwi...), cole em
-`projects/COVID/series_map.csv` e rode `dicom_to_bids.py --only-new`. As colunas
+`projects/NEUROCOVID/series_map.csv` e rode `dicom_to_bids.py --only-new`. As colunas
 do `series_map.csv` estão explicadas no cabeçalho de `code/series_map.csv`.
 
 A terceira é o `deidentification_log.txt`, da etapa 2, que conta quantos campos
@@ -234,7 +277,7 @@ autores e licença em `dataset_description.json`, que o grupo deve preencher
 antes de qualquer publicação. Se preferir rodar o validador direto:
 
 ```bash
-deno run -A jsr:@bids/validator projects/COVID/bids
+deno run -A jsr:@bids/validator projects/NEUROCOVID/bids
 ```
 
 O `reports/bids_readiness_report.txt` resume, em texto, o que está pronto para
@@ -242,21 +285,21 @@ o BIDS e o que ainda depende de alguém.
 
 Por fim, `provenance.csv` liga cada NIfTI à série DICOM de origem (número,
 descrição e UID da série), e `conversion_log.txt` guarda o registro completo da
-rodada. Para projetos com `subject_pattern`, como o COVID, os registros nunca
+rodada. Para projetos com `subject_pattern`, como o NEUROCOVID, os registros nunca
 escrevem o nome da pasta do exame, só o número de ordem dela.
 
 ## 10. Saída esperada
 
 ```
-projects/COVID/
+projects/NEUROCOVID/
 ├── Patient Files/                       <- seus DICOMs, intocados
 ├── sourcedata/session_map.tsv           <- data do exame -> ses-N (fica fora de bids/)
 └── bids/
     ├── dataset_description.json, README, CHANGES, .bidsignore
     ├── participants.tsv, participants.json
-    ├── sub-COV001/
-    │   ├── sub-COV001_sessions.tsv
-    │   ├── ses-1/anat/sub-COV001_ses-1_acq-<protocolo>_T1w.nii.gz (+ .json)
+    ├── sub-NCV001/
+    │   ├── sub-NCV001_sessions.tsv
+    │   ├── ses-1/anat/sub-NCV001_ses-1_acq-<protocolo>_T1w.nii.gz (+ .json)
     │   └── ses-2/anat/...
     ├── sourcedata/
     │   ├── conversion/                  <- conversão bruta, relatórios e logs (privado)
@@ -276,8 +319,10 @@ anatômicas e o BOLD; `make_derivatives.py` cuida dos mapas derivados do scanner
 (ADC, TRACEW), que não têm bval/bvec. Pela leitura do código, uma DWI bruta com
 bval e bvec, como uma DTI de 64 direções, é convertida e fica em
 `sourcedata/conversion/`, mas não é promovida para `sub-*/ses-*/dwi/`. Não
-testei esse caso com dados sintéticos. Se o protocolo do COVID tiver DTI, esse
-é o primeiro ponto a resolver com o responsável pelo pipeline.
+testei esse caso com dados sintéticos. O protocolo do CBR, que o NEUROCOVID
+compartilha, não tem DTI: só ADC e TRACEW, que já são tratados. Se alguma visita
+do NEUROCOVID tiver DTI, esse é o primeiro ponto a resolver com o responsável
+pelo pipeline.
 
 BOLD. O repouso (descrição com "rest") vira `task-rest_bold`. BOLD de tarefa
 fica em `sourcedata/func/` até alguém informar o `TaskName`.
@@ -292,7 +337,7 @@ angle, espessura de corte e matriz não são comparados.
 ## 12. Problemas comuns
 
 `ERROR: choose a project with --project NAME`: há mais de um estudo em
-`projects/` e o comando não disse qual. Acrescente `--project COVID`.
+`projects/` e o comando não disse qual. Acrescente `--project NEUROCOVID`.
 
 `exam folder #N has no study code matching ...`: o nome de uma pasta de exame
 não contém o código no formato de `subject_pattern`. Renomeie a pasta ou ajuste
