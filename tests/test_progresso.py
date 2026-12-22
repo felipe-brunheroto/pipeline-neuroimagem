@@ -46,6 +46,10 @@ def done(ctx, fs_id, hours=2.0):
     scripts = ctx["fs"] / fs_id / "scripts"
     scripts.mkdir(parents=True, exist_ok=True)
     (scripts / "recon-all.done").write_text(f"SUBJECT {fs_id}\nRUNTIME_HOURS {hours}\n")
+    for name in ("stats/aseg.stats", "stats/lh.aparc.stats", "stats/rh.aparc.stats",
+                 "mri/aparc+aseg.mgz"):              # what a finished run holds
+        (ctx["fs"] / fs_id / name).parent.mkdir(parents=True, exist_ok=True)
+        (ctx["fs"] / fs_id / name).write_text("stub\n")
 
 
 def running(ctx, fs_id, pid):
@@ -124,3 +128,68 @@ def test_avisar_started_before_the_run_waits_for_it(ctx):
     out, _ = watcher.communicate(timeout=30)
     assert "Aviso dado (PAROU ANTES DE TERMINAR)" in out
     assert (ctx["home"] / "Desktop" / "CBR_PAROU.txt").is_file()
+
+
+def hold_batch_lock(ctx, project):
+    """Hold the machine-wide batch lock as a batch of `project` would."""
+    sys.path.insert(0, str(s.CODE))
+    import batch_lock
+    return batch_lock.acquire(str(ctx["projects"] / ".batch.lock"),
+                              {"project": project, "pid": os.getpid(),
+                               "started": "2026-12-01T00:00:00"})
+
+
+def test_all_done_while_the_batch_still_runs_is_not_finished_yet(ctx):
+    """The batch still has the tables to make after the last recon-all."""
+    for fs_id in ALL:
+        done(ctx, fs_id)
+    lock = hold_batch_lock(ctx, "CBR")
+    try:
+        out = board(ctx).stdout
+    finally:
+        lock.close()
+    assert "SITUACAO : RODANDO" in out
+    assert "batch ativo, entre uma etapa e outra (tabelas)" in out
+    lock = hold_batch_lock(ctx, "COGAGING")          # another study's batch
+    try:
+        out = board(ctx).stdout
+    finally:
+        lock.close()
+    assert "SITUACAO : TERMINOU" in out and "RODANDO" not in out
+
+
+def test_all_done_but_the_batch_got_an_error_code_is_a_problem(ctx):
+    for fs_id in ALL:
+        done(ctx, fs_id)
+    run = ctx["projects"] / "CBR" / "logs" / "batch" / "20261208-090000"
+    run.mkdir(parents=True)
+    (run / "08_recon.log").write_text("[OK] sub-CBR901_ses-1\n"
+                                      "[FAILED(rc=1)] sub-CBR901_ses-2\n")
+    proc = board(ctx, "--avisar", "--intervalo", "0.001")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    out = proc.stdout
+    assert "SITUACAO : TERMINOU COM PROBLEMAS" in out
+    assert "suspeitas: sub-CBR901_ses-2 (terminaram com sinal de erro)" in out
+    assert "detalhes : bids/derivatives/qc/verificacao_freesurfer.tsv" in out
+    desktop = ctx["home"] / "Desktop" / "CBR_TERMINOU_COM_PROBLEMAS.txt"
+    assert "SITUACAO : TERMINOU COM PROBLEMAS" in desktop.read_text()
+    assert not (ctx["home"] / "Desktop" / "CBR_TERMINOU.txt").exists()
+    deadline = time.time() + 10
+    while not ctx["calls"].exists() and time.time() < deadline:
+        time.sleep(0.05)
+    assert "COM PROBLEMAS" in ctx["calls"].read_text()
+
+
+def test_all_done_but_the_last_batch_failed_is_a_problem(ctx):
+    for fs_id in ALL:
+        done(ctx, fs_id)
+    batch = ctx["projects"] / "CBR" / "logs" / "batch"
+    batch.mkdir(parents=True)
+    (batch / "last_summary.tsv").write_text(
+        "section\tstep\titem\tstatus\tdetail\n"
+        "run\t\tfinished\t\t2099-01-01T00:00:00\n"
+        "run\t\tresult\tFAILED\t\n"
+        "step\tstats\t\tfailed\taseg_volumes.tsv\n")
+    out = board(ctx).stdout
+    assert "SITUACAO : TERMINOU COM PROBLEMAS" in out
+    assert "batch    : FAILED (stats), terminou 01/01 00:00" in out

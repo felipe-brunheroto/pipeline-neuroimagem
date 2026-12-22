@@ -10,6 +10,13 @@ text with run timestamps blanked). B must equal A exactly; C must equal A
 except the logs of the runs themselves (an incremental run logs only what it
 did that night).
 
+Two deliberate changes since BASELINE are checked by what they must hold
+instead of byte for byte: the FreeSurfer tables (one table mixing cross, base
+and long runs became stats/cross/ and stats/long/, with a LEIA-ME.txt; every
+cross and long run of the old table is in exactly one new table, the base
+templates in none), and the batch's automatic check of every run
+(derivatives/qc/verificacao_freesurfer.tsv), which BASELINE did not have.
+
     python -m pytest tests/test_cbr_unchanged.py -q
 """
 
@@ -34,6 +41,10 @@ TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
 # dcm2niix reports how long it took; that is the only other thing a run varies.
 DURATION = re.compile(r"required [\d.]+ seconds \([\d.]+ for core code\)")
 RUN_LOGS = {"conversion_log.txt", "deidentification_log.txt", "deface_log.txt"}
+STATS = "derivatives/freesurfer/stats/"
+CHECK = "derivatives/qc/verificacao_freesurfer.tsv"
+TABLES = ["aseg_volumes.tsv"] + [f"{h}.aparc.{m}.tsv" for h in ("lh", "rh")
+                                 for m in ("thickness", "area", "volume")]
 
 EXAMS = [("CBR-003", "20110203", True), ("CBR-003.2", "20110803", False),
          ("CBR-052", "20120901", False)]
@@ -108,6 +119,31 @@ def contents(root, skip_names=()):
     return out
 
 
+def strict(files):
+    """Everything but the two deliberate changes (see the docstring)."""
+    return {k: v for k, v in files.items() if not k.startswith((STATS, CHECK))}
+
+
+def runs_in(table):
+    """First column of every data row of a FreeSurfer table (tab or space)."""
+    lines = table.decode("latin-1").splitlines()[1:]
+    return [line.split()[0] for line in lines if line.strip()]
+
+
+def same_runs_split(old, new):
+    """The old mixed tables (stats/*.tsv) against the new split ones."""
+    assert not [k for k in new if k.startswith(STATS) and k.count("/") == 3
+                and k.endswith(".tsv")], "a table is still mixed at the top of stats/"
+    assert STATS + "LEIA-ME.txt" in new
+    for name in TABLES:
+        cross = runs_in(new[STATS + "cross/" + name])
+        long_ = runs_in(new[STATS + "long/" + name])
+        assert cross and all("_ses-" in r and ".long." not in r for r in cross), name
+        assert long_ and all(".long." in r for r in long_), name
+        before = [r for r in runs_in(old[STATS + name]) if "_ses-" in r]   # no base
+        assert sorted(cross + long_) == sorted(before), name
+
+
 def diff(a, b):
     problems = [f"only in A: {k}" for k in sorted(set(a) - set(b))]
     problems += [f"only in B: {k}" for k in sorted(set(b) - set(a))]
@@ -141,9 +177,11 @@ def test_cbr_outputs_unchanged(cbr):
     # The ASL and field-map scaffolds (CBR's declared facts) are covered too.
     assert any(k.startswith("sourcedata/asl/") and k.endswith("_asl.json") for k in a)
     assert any(k.startswith("sourcedata/fmap/") and k.endswith("_phase.json") for k in a)
-    assert diff(a, b) == []
+    assert diff(strict(a), strict(b)) == []
+    same_runs_split(a, b)
     for (script, old), (_s, new) in zip(old_out, new_out):
-        assert old == new, f"{script} printed something different"
+        if script != "extract_fs_stats.py":        # it reports the new tables
+            assert old == new, f"{script} printed something different"
 
 
 def test_cbr_batch_matches_the_manual_steps(cbr):
@@ -170,4 +208,6 @@ def test_cbr_batch_matches_the_manual_steps(cbr):
     a = contents(tmp / "bids_A", RUN_LOGS)
     c = contents(bids, RUN_LOGS)
     assert len(a) > 50
-    assert diff(a, c) == []
+    assert diff(strict(a), strict(c)) == []
+    same_runs_split(a, c)
+    assert CHECK in c and CHECK not in a

@@ -506,6 +506,10 @@ PENDENCIA_PT = {
     "gave-up": "Falhou varias vezes e o computador parou de tentar -> chame o responsavel",
     "left-out": "Ficou de fora nesta rodada",
     "qc-failed": "Reprovados no QC -> aguardam decisao do responsavel (refazer?)",
+    "recon-check": "FreeSurfer com sinal de erro (verificacao automatica) -> fica fora "
+                   "das analises; chame o responsavel",
+    "qc-first": "Valores fora do padrao -> olhe estas sessoes PRIMEIRO no QC (item C)",
+    "tables-check": "Tabelas do FreeSurfer incompletas -> chame o responsavel",
 }
 
 

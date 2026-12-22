@@ -108,7 +108,16 @@ def test_first_run_processes_everything_second_does_nothing(cog):
         assert fs_done(cog, fs_id), fs_id
     for ses in ("sub-GER00039_ses-1", "sub-GER00039_ses-2", "sub-GER00041_ses-1"):
         assert (bids / "derivatives" / "samseg" / ses / "lesion_mask.mgz").is_file()
-    assert (bids / "derivatives" / "freesurfer" / "stats" / "aseg_volumes.tsv").is_file()
+    stats = bids / "derivatives" / "freesurfer" / "stats"
+    for group in ("cross", "long"):           # never mixed in one table
+        assert (stats / group / "aseg_volumes.tsv").is_file(), group
+    assert not (stats / "aseg_volumes.tsv").exists()
+    check = bids / "derivatives" / "qc" / "verificacao_freesurfer.tsv"
+    import csv
+    with open(check, newline="") as f:
+        checked = list(csv.DictReader(f, delimiter="\t"))
+    assert [r["status"] for r in checked] == ["ok"] * 6    # 3 cross + 1 base + 2 long
+    assert all(r["batch"] == "ok" for r in checked)
     # The batch ignores the SUBJECTS_DIR that SetUpFreeSurfer.sh would set.
     assert not (cog["fs"] / "subjects").exists()
     human = [r for r in rows if r["section"] == "human"]
@@ -117,6 +126,7 @@ def test_first_run_processes_everything_second_does_nothing(cog):
     assert len([r for r in rows if r["section"] == "qc"]) == 6
     md = (cog["project"] / "logs" / "batch" / "last_summary.md").read_text()
     assert "## Needs a person" in md and "## QC to do" in md
+    assert "## Automatic FreeSurfer check" in md and "6 expected runs: 6 ok" in md
 
     before = snapshot(cog["project"])
     n_calls = len(calls(cog))

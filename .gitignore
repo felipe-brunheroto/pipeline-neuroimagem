@@ -36,6 +36,11 @@ archive/
 logs/
 .batch.lock
 
+# Analysis reports (relatorio_analise.py): per-participant tables with study
+# codes only, but patient-derived: they stay on the processing Mac (and travel
+# only on an encrypted pendrive).
+relatorios/
+
 # The drop box of pipeline.py / start.command (new CDs, BIDS, FreeSurfer runs)
 # and the staging area of import_inputs.py: patient data, never in git.
 inbox/

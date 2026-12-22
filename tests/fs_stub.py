@@ -16,6 +16,8 @@ Test controls (environment):
               folder name, or defaced file name)
   STUB_SLEEP  seconds each recon-all sleeps (for the lock / crash tests)
   STUB_CALLS  file to which every call is appended (one line per call)
+  STUB_ASEG_SEGS  asegstats2table refuses (like FreeSurfer when the sessions do
+              not share the same structures) unless --all-segs is given
 """
 
 import os
@@ -68,18 +70,28 @@ def recon_all(args):
     time.sleep(float(os.environ.get("STUB_SLEEP", "0")))
     if failing(target):
         touch(os.path.join(scripts, "recon-all.error"), "stub failure\n")
+        with open(os.path.join(scripts, "recon-all.log"), "a") as log:
+            log.write("#@# CA Reg Mon Dec  1 10:00:00 -03 2026\n"
+                      "ERROR: stub failure injected in mri_ca_register\n"
+                      f"recon-all -s {target} exited with ERRORS at Mon Dec  1\n")
         os.remove(running)
         print(f"ERROR: stub failure injected in mri_ca_register for {target}")
         return 1
     for name in ("mri/T1.mgz", "mri/brainmask.mgz", "mri/wm.mgz", "mri/aseg.mgz",
-                 "surf/lh.white", "surf/lh.pial", "surf/rh.white", "surf/rh.pial"):
+                 "mri/aparc+aseg.mgz", "surf/lh.white", "surf/lh.pial", "surf/rh.white",
+                 "surf/rh.pial"):
         touch(os.path.join(out, name), "stub\n")
+    for hemi in ("lh", "rh"):
+        touch(os.path.join(out, "stats", f"{hemi}.aparc.stats"),
+              "# Measure Cortex, MeanThickness, Mean Thickness, 2.5, mm\n")
     touch(os.path.join(out, "stats", "aseg.stats"),
           "# Measure SurfaceHoles, SurfaceHoles, Total number of defect holes "
           "in surfaces prior to fixing, 23, unitless\n"
           "# Measure EstimatedTotalIntraCranialVol, eTIV, Estimated Total "
           "Intracranial Volume, 1500000.0, mm^3\n")
     touch(os.path.join(scripts, "recon-all.done"), "stub\n")
+    with open(os.path.join(scripts, "recon-all.log"), "a") as log:
+        log.write(f"recon-all -s {target} finished without error at Mon Dec  1\n")
     os.remove(running)
     print(f"recon-all {target} finished without error")
     return 0
@@ -98,10 +110,20 @@ def run_samseg(args):
 
 
 def table(args):
+    if (os.environ.get("STUB_ASEG_SEGS") and "--meas" in args and "--hemi" not in args
+            and "--all-segs" not in args):
+        print("ERROR: All stat files should have the same segmentations. If one or "
+              "more stats file have different segs from others, use --common-segs "
+              "or --all-segs flag depending on the need. (see help)")
+        return 1
     subjects = args[args.index("--subjects") + 1:]
     subjects = subjects[:next((i for i, a in enumerate(subjects) if a.startswith("--")),
                               len(subjects))]
-    touch(arg(args, "--tablefile"), "Measure\n" + "\n".join(subjects) + "\n")
+    sep = "\t" if arg(args, "--delimiter") == "tab" else " "
+    head = sep.join(["Measure:" + arg(args, "--meas", "volume"), "Left-Hippocampus", "eTIV"])
+    touch(arg(args, "--tablefile"),
+          head + "\n" + "".join(sep.join([s, "4100.0", "1500000.0"]) + "\n"
+                                for s in subjects))
     return 0
 
 

@@ -47,6 +47,12 @@ Main scripts (already written and tested):
 - `code/run_batch.py`          — unattended run of every pending step (lock,
                             logs + summary in `projects/<NAME>/logs/batch/`);
                             `code/install_schedule.py` schedules it nightly.
+- `code/verificar_freesurfer.py` — read-only check of every FreeSurfer run and of
+                            the stats tables (`bids/derivatives/qc/verificacao_freesurfer.tsv`).
+- `code/relatorio_analise.py`  — exploratory pt-BR analysis report in
+                            `projects/<NAME>/relatorios/` (codes only; stays local).
+- `verificar_e_relatorio_CBR.command` — double-click on the processing Mac: tables,
+                            check, intensity QC and report; reprocesses nothing.
 - `start.command` / `code/pipeline.py` — plug and play for all studies: update,
                             set up, import (DICOM, dcm2bids BIDS, FreeSurfer runs,
                             old pipeline copies; `inbox/` drop box) and process;
