@@ -112,7 +112,7 @@ recebem o mesmo tratamento nos dois estudos.
 
 Três cuidados mantêm os dois estudos sem conflito. Os códigos de participante
 precisam ser distinguíveis: o `code_pattern` do NEUROCOVID não pode casar com
-nomes do CBR (`CBR-003`, `CBR-003.2`) nem o do CBR com os do NEUROCOVID; quando
+nomes do CBR (`CBR-901`, `CBR-901.2`) nem o do CBR com os do NEUROCOVID; quando
 um nome casa com os dois, o `pipeline.py` deixa o CD na `inbox/` e avisa, sem
 adivinhar. As regras de série ficam duplicadas, uma cópia por estudo: mudar
 `projects/NEUROCOVID/series_map.csv` não muda o CBR e vice-versa, então uma
@@ -166,7 +166,7 @@ decisão humana. Uma diferença em relação ao CBR: se um participante faltar �
 visita de 6 meses, a de 12 meses vira ses-2, e não ses-3.
 
 Pelo sufixo da pasta (`sessions: folder_suffix`, sem `subject_pattern`), o jeito
-do CBR, em que `CBR-003.2` é a visita 2 mesmo que a 1 falte. Para outro prefixo,
+do CBR, em que `CBR-901.2` é a visita 2 mesmo que a 1 falte. Para outro prefixo,
 o pipeline só entende o sufixo quando a pasta se chama exatamente
 `<código>.<visita>`, como `NCV-001.2` (vira `sub-NCV001`, ses-2); uma pasta sem
 ponto vira ses-1, e `NCV-001-2` viraria o participante `sub-NCV0012`. Use esta
