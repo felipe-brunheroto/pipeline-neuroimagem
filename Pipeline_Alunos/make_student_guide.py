@@ -81,7 +81,7 @@ def steps_table(st):
          "Lê os exames da pasta de dados confirmada (seção 3) e cria as imagens "
          ".nii.gz organizadas em bids/sourcedata/conversion/, com provenance.csv "
          "e validation_report.csv. Os DICOM originais não são tocados. "
-         "No COGAGING o código do sujeito (ex.: GER00039) é lido do nome da "
+         "No COGAGING o código do sujeito (ex.: GER00801) é lido do nome da "
          "pasta, e os exames de um mesmo sujeito viram ses-1, ses-2… pela data."],
         ["2", "Desidentificar",
          "Remove identificadores dos arquivos .json. Só depois disto os dados "
@@ -171,7 +171,7 @@ def summary_table(st):
          "sessões são numeradas pela data e não mudam; ele decide a numeração."],
         ["Pasta ainda sendo copiada", "Nada: o CD é convertido na próxima rodada."],
         ["Pasta de exame sem o código do sujeito", "O responsável renomeia a pasta "
-         "(ex.: GER00039_...)."],
+         "(ex.: GER00801_...)."],
         ["Falhou várias vezes; o computador parou de tentar", "Chame o responsável "
          "(ele corrige e manda tentar de novo)."],
         ["Reprovados no QC", "O responsável decide se refaz (ex.: edição manual no "
@@ -356,7 +356,7 @@ def build(path):
         "pergunta qual estudo você vai processar (o item <b>P</b> troca depois). "
         "Os exames chegam em DICOM, <b>um exame por subpasta</b> na pasta "
         "<b>Patient Files</b> do estudo, e o nome de cada pasta tem o código do "
-        "sujeito (<b>CBR-003</b>, <b>GER00039</b>...). O responsável coloca os "
+        "sujeito (<b>CBR-801</b>, <b>GER00801</b>...). O responsável coloca os "
         "dados novos na pasta <b>inbox/</b> do projeto: o computador lê o código "
         "no nome e leva cada exame para o estudo certo. No COGAGING, os sujeitos "
         "que já tinham sido convertidos com o dcm2bids entram pelo item <b>I</b>, "
@@ -371,12 +371,12 @@ def build(path):
         "  \\- projects/\n"
         "       |- CBR/\n"
         "       |    |- Patient Files/  <-- AQUI vao os exames (local padrao)\n"
-        "       |    |    |- CBR-003/   (um exame = uma pasta)\n"
-        "       |    |    |- CBR-003.3/ (visita de retorno do mesmo paciente)\n"
+        "       |    |    |- CBR-801/   (um exame = uma pasta)\n"
+        "       |    |    |- CBR-801.3/ (visita de retorno do mesmo paciente)\n"
         "       |    |    \\- ...\n"
         "       |    \\- bids/          <-- resultados (os passos criam sozinhos)\n"
         "       \\- COGAGING/\n"
-        "            |- Patient Files/  <-- exames do CD (pasta com GER00039...)\n"
+        "            |- Patient Files/  <-- exames do CD (pasta com GER00801...)\n"
         "            |- sourcedata/received/  <-- BIDS antigo do dcm2bids (item I)\n"
         "            \\- bids/          <-- resultados",
         st["mono"]))

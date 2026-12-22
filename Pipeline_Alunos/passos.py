@@ -24,7 +24,7 @@ projects/<ESTUDO>/sourcedata/received.
 
 DADOS NOVOS: o responsavel os coloca na pasta inbox/ do projeto (ou usa o
 start.command); o computador leva cada um para o estudo certo pelo codigo no
-nome (CBR-003 -> CBR, GER00039_... -> COGAGING). Os dois estudos sao
+nome (CBR-801 -> CBR, GER00801_... -> COGAGING). Os dois estudos sao
 independentes: so o programa e o mesmo.
 
 O QUE PRECISA DE VOCE: as etapas longas (conversao, BIDS, FreeSurfer, SAMSEG)
@@ -261,7 +261,7 @@ def _tem_dicom(pasta, limite=4000):
 
 # Nomes de subpasta que sao "embalagem" do scanner, e NAO codigos de exame.
 # Se a unica subpasta com DICOM tiver um destes nomes, quase sempre o aluno
-# apontou para DENTRO de um exame (ex.: CBR-003/DICOM) em vez da pasta que
+# apontou para DENTRO de um exame (ex.: CBR-801/DICOM) em vez da pasta que
 # contem os exames. Sao convencoes de scanner (nao dependem deste estudo).
 NOMES_GENERICOS = {"dicom", "dicomdir", "images", "image", "imagens", "img",
                    "dcm", "scans", "scan", "study", "studies", "exam", "data"}
@@ -305,7 +305,7 @@ def diagnosticar(pasta):
                   f"'{exames[0]}'.")
             print("      Isso costuma ser o conteudo de UM exame, nao a pasta")
             print("      com varios exames. Aponte um nivel ACIMA (a pasta que")
-            print("      tem dentro as pastas dos exames, ex.: CBR-003, GER00039_...).")
+            print("      tem dentro as pastas dos exames, ex.: CBR-801, GER00801_...).")
             return "apontou_exame"
         print(f"\n  [ok] Encontrei {len(exames)} pasta(s) de exame com DICOM:")
         for nome in exames[:8]:
@@ -313,7 +313,7 @@ def diagnosticar(pasta):
         if len(exames) > 8:
             print(f"        ... e mais {len(exames) - 8}.")
         print("\n  Confira se os nomes acima sao mesmo os seus exames (ex.: "
-              "CBR-003).")
+              "CBR-801).")
         print("  Se NAO forem (ex.: uma pasta 'DICOM' ou nomes estranhos),")
         print("  voce pode ter apontado para o lugar errado - avise o responsavel.")
         return "ok"
@@ -323,14 +323,14 @@ def diagnosticar(pasta):
         print("\n  [!] Esta pasta tem arquivos DICOM soltos, mas nenhuma "
               "subpasta de exame.")
         print("      Parece que voce apontou para UMA pasta de exame (ex.: "
-              "CBR-003).")
+              "CBR-801).")
         print("      Aponte para a pasta que CONTEM as pastas dos exames (um nivel "
               "acima).")
         return "apontou_exame"
 
     print("\n  [x] Nao encontrei nenhum arquivo DICOM aqui dentro.")
-    print("      O esperado e uma pasta com uma subpasta por exame (CBR-003,")
-    print("      GER00039_...), cada uma com os")
+    print("      O esperado e uma pasta com uma subpasta por exame (CBR-801,")
+    print("      GER00801_...), cada uma com os")
     print("      arquivos do scanner. Confira se apontou para o lugar certo.")
     return "vazia"
 
@@ -501,7 +501,7 @@ PENDENCIA_PT = {
     "import-stop": "A importacao parou e precisa de uma decisao do responsavel",
     "import-check": "Problemas encontrados no BIDS recebido -> avise o responsavel",
     "no-code": "Pasta de exame sem o codigo do sujeito no nome -> o responsavel "
-               "renomeia (ex.: GER00039_...)",
+               "renomeia (ex.: GER00801_...)",
     "copy-in-progress": "Pasta ainda sendo copiada -> sera convertida na proxima rodada",
     "gave-up": "Falhou varias vezes e o computador parou de tentar -> chame o responsavel",
     "left-out": "Ficou de fora nesta rodada",

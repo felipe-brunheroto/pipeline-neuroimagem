@@ -37,7 +37,7 @@ def write_job(home, name, repo, fs_home):
 
 def test_counts_exams_but_never_prints_their_names(tmp_path):
     env, projects, home = make_env(tmp_path)
-    s.make_exam(str(projects / "COGAGING" / "Patient Files" / s.exam_folder_name("GER00039", "20240101")),
+    s.make_exam(str(projects / "COGAGING" / "Patient Files" / s.exam_folder_name("GER00801", "20240101")),
                 s.COG_SERIES, "20240101")
     write_job(home, "nightly", s.REPO, env["FREESURFER_HOME"])
     r = s.run("diagnostico.py", "CBR", env, *ARGS)

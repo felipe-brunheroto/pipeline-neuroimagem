@@ -117,7 +117,7 @@ def discover(input_root):
 
 def fs_id(sub, ses):
     """FreeSurfer cross-sectional subject id for a timepoint, e.g.
-    'sub-CBR003_ses-2' (kept filesystem-safe and unambiguous)."""
+    'sub-CBR801_ses-2' (kept filesystem-safe and unambiguous)."""
     return f"{sub}_{ses}"
 
 

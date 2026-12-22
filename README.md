@@ -12,13 +12,13 @@ and anything unrecognized is quarantined and reported rather than mis-sorted.
 study keeps its data in `projects/<NAME>/` with a `project.json` describing it.
 The studies do not depend on each other: none inherits another's series rules,
 protocol facts, outputs, logs or QC. What belongs to which study is decided by
-the code in each name (`code_pattern` in project.json: `CBR-003…` → CBR,
-`GER00039_…` → COGAGING), so the plug-and-play front door never needs to be told.
+the code in each name (`code_pattern` in project.json: `CBR-801…` → CBR,
+`GER00801_…` → COGAGING), so the plug-and-play front door never needs to be told.
 
 | Project | Input | Notes |
 |---|---|---|
 | `CBR` (CBR / NEUROCOVID) | DICOM (`projects/CBR/Patient Files/`) | longitudinal structural MRI, SWI, clinical DWI, multi-TI PASL in some exams |
-| `COGAGING` | DICOM from clinical CDs (`projects/COGAGING/Patient Files/`, folder names carry the code, e.g. `GER00039_...`); subjects already converted with dcm2bids enter via `import_bids.py` | multi-vendor; 3D T1w + FLAIR, 64-dir DWI, resting-state BOLD; sessions numbered by exam date; SAMSEG lesions; no defacing yet |
+| `COGAGING` | DICOM from clinical CDs (`projects/COGAGING/Patient Files/`, folder names carry the code, e.g. `GER00801_...`); subjects already converted with dcm2bids enter via `import_bids.py` | multi-vendor; 3D T1w + FLAIR, 64-dir DWI, resting-state BOLD; sessions numbered by exam date; SAMSEG lesions; no defacing yet |
 
 Per-study settings live in `projects/<NAME>/project.json` (input, code pattern,
 session numbering, recon-all flags, which steps apply, and facts about its own
@@ -159,7 +159,7 @@ python3 -m pytest tests -q          # synthetic data only; ~1 min, all must pass
    Confirm it prints **GOOD TO GO**.
 
 5. **Place the patient DICOM data locally**, one folder per subject
-   (e.g. `C:\Research\CBR\Patient Files\CBR-003\`), transferred by an approved
+   (e.g. `C:\Research\CBR\Patient Files\CBR-801\`), transferred by an approved
    institutional method (encrypted drive / secure share) — not personal cloud.
 
 6. **No path-editing needed.** Defaults come from `code/paths.py`
@@ -222,7 +222,7 @@ The data never leaves the machine in any case.
 
 Same steps 1–4 with `--project COGAGING`. Each CD goes in its own folder in
 `projects/COGAGING/Patient Files/`, and the folder name must contain the code
-(`GER00039_...`); nothing else from the folder name is written anywhere.
+(`GER00801_...`); nothing else from the folder name is written anywhere.
 Sessions are numbered by exam date. No defacing for now (study decision).
 Then:
 
@@ -270,7 +270,7 @@ Workflow:
 4. **Extract metrics** with `python code/extract_fs_stats.py --project CBR` (wraps
    `asegstats2table` / `aparcstats2table` into `bids/derivatives/freesurfer/stats/`),
    then fit mixed-effects models (region ~ clinical_status × time + (1│subject)).
-   With N=4 this is a pilot — favour hypothesis-driven ROIs over whole-brain
+   With a small pilot sample — favour hypothesis-driven ROIs over whole-brain
    vertexwise.
 
 Then review, in `bids/sourcedata/conversion/`:
@@ -286,7 +286,7 @@ until step 2 has run and an audit shows zero identifying fields.
 
 ## Unattended batch (processing Mac)
 
-With ~74 COGAGING subjects arriving over time, nobody should have to sit in
+With many COGAGING subjects arriving over time, nobody should have to sit in
 front of recon-all. `run_batch.py` runs **everything that is pending, in
 order, and nothing else**, and is safe to re-run at any time:
 

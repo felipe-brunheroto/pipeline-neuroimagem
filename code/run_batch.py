@@ -700,7 +700,7 @@ class Run:
                           "converted on the next run")
             elif e["state"] == "no-code":
                 self.fact("human", "no-code", f"exam folder #{e['index']}", "",
-                          "no study code in the folder name: rename it (e.g. GER00039_...)")
+                          "no study code in the folder name: rename it (e.g. GER00801_...)")
         unknown = read_csv(conv / "reports" / "unknown_series_report.csv")
         for r in unknown[:20]:
             self.fact("human", "unknown-series",

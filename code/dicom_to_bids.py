@@ -92,7 +92,7 @@ import paths
 # ============================================================================
 # 1. CONFIGURATION  -  edit these two paths for your computer if you like.
 # ============================================================================
-# INPUT_DIR  : the folder that CONTAINS your subject folders (e.g. CBR-003).
+# INPUT_DIR  : the folder that CONTAINS your subject folders (e.g. CBR-801).
 # OUTPUT_DIR : where the converted, organized results will be written -- the
 #              working/pre-BIDS "conversion" tree, kept under the dataset's
 #              sourcedata/ (see paths.py). It is SEPARATE from the input so your
@@ -171,7 +171,7 @@ def is_dicom_file(path):
 def safe_label(name):
     """
     Turn a folder name into a safe subject label.
-    Example: 'CBR-003' -> 'sub-CBR003'  (we drop characters that aren't letters
+    Example: 'CBR-801' -> 'sub-CBR801'  (we drop characters that aren't letters
     or numbers, to keep file names clean and portable).
     """
     cleaned = "".join(ch for ch in name if ch.isalnum())
@@ -185,7 +185,7 @@ SUBJECTS_MAP_PATH = str(_HERE / "subjects_map.csv")
 
 # The project's own CBR convention, kept FIRST so existing labels are unchanged:
 # subject digits, then an OPTIONAL visit number after '.', '-', '_' or space.
-# e.g. 'CBR-003-2', 'CBR-003.3', 'CBR-052'.
+# e.g. 'CBR-801-2', 'CBR-801.3', 'CBR-802'.
 CBR_RE = re.compile(r"CBR[-_ ]?(\d+)(?:[.\-_ ](\d+))?", re.IGNORECASE)
 
 # Generic fallback: a folder ending in '.N' is treated as visit N (a dot suffix
@@ -229,8 +229,8 @@ def parse_subject_session(folder_name, subjects_map=None):
     Decision order, so existing CBR labels never change AND a brand-new project's
     folders still get a valid BIDS label instead of being dropped:
       1. subjects_map.csv explicit override (if the folder is listed).
-      2. CBR convention (CBR_RE): 'CBR-003.3' -> ('sub-CBR003','ses-3'),
-         'CBR-052' -> ('sub-CBR052','ses-1'). The suffix number IS the visit
+      2. CBR convention (CBR_RE): 'CBR-801.3' -> ('sub-CBR801','ses-3'),
+         'CBR-802' -> ('sub-CBR802','ses-1'). The suffix number IS the visit
          index (kept, not renumbered, so a 6+12-month-only subject reads
          ses-2/ses-3 correctly), and we use the index (not the date) to stay
          de-identified (CLAUDE.md rule 3).
@@ -258,7 +258,7 @@ def project_subject_label(folder_name):
     """
     For projects that declare a "subject_pattern" (e.g. COGAGING: 'GER\\d+'),
     the subject code is the pattern found ANYWHERE in the exam folder name, so
-    'sub-GER00039_SOMETHING' -> 'sub-GER00039'. Everything else in the folder
+    'sub-GER00801_SOMETHING' -> 'sub-GER00801'. Everything else in the folder
     name is ignored (it may hold a patient name). None if the code is missing.
     """
     match = re.search(paths.PROJECT["subject_pattern"], folder_name or "", re.IGNORECASE)
@@ -686,7 +686,7 @@ def main():
                 log(f"ERROR: exam folder #{index_of[subject_name]} has no study "
                     f"code matching {paths.PROJECT['subject_pattern']!r} in its "
                     "name; rename it "
-                    "(e.g. GER00039_...) and run again.", log_lines)
+                    "(e.g. GER00801_...) and run again.", log_lines)
                 sys.exit(1)
             date, uid = first_study_info(subject_dir)
             exams.append((subject_name, subject_label, date, uid))
@@ -736,7 +736,7 @@ def main():
     for subject_name, subject_dir in to_convert:
         k = index_of[subject_name]
         # One folder = one subject + one visit/session. Repeat visits of the
-        # same person (e.g. CBR-003-2 and CBR-003.3) share the subject_label and
+        # same person (e.g. CBR-801-2 and CBR-801.3) share the subject_label and
         # only differ in session_label, so they nest under one sub-XXX folder.
         subject_label, session_label = labels[subject_name]
         file_prefix = f"{subject_label}_{session_label}"

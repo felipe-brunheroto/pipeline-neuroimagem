@@ -139,6 +139,6 @@ echo "NEXT STEPS (only after you/Claude have read sections 6, 7 and the AV resul
 echo "  • If it ships a Dockerfile, build and TEST RUN it air-gapped on dummy data:"
 echo "      docker build -t mindsets \"$SANDBOX\""
 echo "      docker run --rm --network none -v \"\$PWD/DUMMY:/data:ro\" -v \"\$PWD/out:/out\" mindsets"
-echo "  • Never point it at real patient data until it's cleared AND Prof. Viana"
+echo "  • Never point it at real patient data until it's cleared AND the study coordination"
 echo "    has approved local testing."
 echo "======================================================================"

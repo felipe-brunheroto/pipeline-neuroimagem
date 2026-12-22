@@ -4,7 +4,7 @@
 #  `git add .` cannot leak DICOMs or NIfTI outputs to a remote.
 # =====================================================================
 
-# Raw DICOM subject folders (one per subject, e.g. CBR-003, CBR-053)
+# Raw DICOM subject folders (one per subject, e.g. CBR-801, CBR-053)
 CBR-*/
 Patient Files/
 *.dcm

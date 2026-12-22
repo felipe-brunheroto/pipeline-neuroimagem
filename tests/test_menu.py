@@ -39,7 +39,7 @@ def done(tmp_path):
     """COGAGING after one batch run: QC to do and one unknown series."""
     projects = s.make_projects(tmp_path)
     pf = projects / "COGAGING" / "Patient Files"
-    s.make_exam(str(pf / s.exam_folder_name("GER00039", "20120304")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00801", "20120304")), s.COG_SERIES,
                 "20120304", unknown=True)
     fs = s.make_freesurfer(tmp_path)
     env = s.env_for(projects, fs)
@@ -160,7 +160,7 @@ def test_menu_recon_ignores_the_freesurfer_subjects_dir(tmp_path):
     loading FreeSurfer points SUBJECTS_DIR at its own install folder."""
     projects = s.make_projects(tmp_path)
     pf = projects / "COGAGING" / "Patient Files"
-    s.make_exam(str(pf / s.exam_folder_name("GER00039", "20120304")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00801", "20120304")), s.COG_SERIES,
                 "20120304")
     fs = s.make_freesurfer(tmp_path)
     env = s.env_for(projects, fs)           # sets SUBJECTS_DIR=<fs>/subjects
@@ -170,5 +170,5 @@ def test_menu_recon_ignores_the_freesurfer_subjects_dir(tmp_path):
     r = menu(ctx, ["2", "6", "s", "1", "", "q"])
     assert "Passo concluido" in r.stdout, r.stdout[-3000:]
     fsdir = projects / "COGAGING" / "bids" / "derivatives" / "freesurfer"
-    assert (fsdir / "sub-GER00039_ses-1" / "scripts" / "recon-all.done").is_file()
+    assert (fsdir / "sub-GER00801_ses-1" / "scripts" / "recon-all.done").is_file()
     assert not (fs / "subjects").exists()

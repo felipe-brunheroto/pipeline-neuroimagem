@@ -81,9 +81,9 @@ def scripts_table(st):
     rows = [
         ["Script", "O que faz", "Onde roda"],
         ["check_environment.py", "Verifica se Python / dcm2niix / pydicom estão prontos.", "Ambos"],
-        ["dicom_to_bids.py", "DICOM → NIfTI (dcm2niix); organiza em anat/dwi/fmap/perf/swi/misc; gera proveniência + validação.", "Mac do Felipe"],
-        ["deidentify_sidecars.py", "Remove identificadores de instituição/equipamento dos sidecars JSON (perfil DICOM PS3.15).", "Mac do Felipe"],
-        ["make_bids.py", "Monta o conjunto BIDS FAIR e validado das imagens anatômicas (bids/).", "Mac do Felipe"],
+        ["dicom_to_bids.py", "DICOM → NIfTI (dcm2niix); organiza em anat/dwi/fmap/perf/swi/misc; gera proveniência + validação.", "Mac de conversão"],
+        ["deidentify_sidecars.py", "Remove identificadores de instituição/equipamento dos sidecars JSON (perfil DICOM PS3.15).", "Mac de conversão"],
+        ["make_bids.py", "Monta o conjunto BIDS FAIR e validado das imagens anatômicas (bids/).", "Mac de conversão"],
         ["deface_anat.py", "Remoção facial de T1/T2/FLAIR com o mideface do FreeSurfer; mantém os originais.", "Mac do recon"],
         ["run_recon_long.py", "Conduz o fluxo longitudinal do FreeSurfer 8 (cross → base → long).", "Mac do recon"],
     ]
@@ -240,7 +240,7 @@ def build(path, stats):
         "estrutural do cérebro. O objetivo: comparar cada participante ao longo "
         "dos tempos (longitudinal) e relacionar a estrutura cerebral ao status "
         "clínico (entre participantes). Tudo abaixo está construído, testado e "
-        "versionado. A conversão/curadoria roda no Mac do Felipe; o recon pesado "
+        "versionado. A conversão/curadoria roda no Mac de conversão; o recon pesado "
         "do FreeSurfer roda no Mac dedicado (M4 / 64 GB).", st["body"]))
 
     F.append(Paragraph("2. O pipeline em um relance", st["h2"]))

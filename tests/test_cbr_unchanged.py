@@ -35,9 +35,9 @@ TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
 DURATION = re.compile(r"required [\d.]+ seconds \([\d.]+ for core code\)")
 RUN_LOGS = {"conversion_log.txt", "deidentification_log.txt", "deface_log.txt"}
 
-EXAMS = [("CBR-003", "20110203", True), ("CBR-003.2", "20110803", False),
-         ("CBR-052", "20120901", False)]
-LATER = ("CBR-011", "20121010", False)
+EXAMS = [("CBR-801", "20110203", True), ("CBR-801.2", "20110803", False),
+         ("CBR-802", "20120901", False)]
+LATER = ("CBR-803", "20121010", False)
 
 
 def baseline_code(dest):
