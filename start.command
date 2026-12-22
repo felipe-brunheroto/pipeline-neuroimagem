@@ -2,8 +2,7 @@
 # =============================================================================
 #  PLUG AND PLAY - the whole pipeline from one double-click (macOS)
 #
-#  First time only, in Terminal (the repository is private, so git asks you to
-#  sign in to GitHub):
+#  First time only, in Terminal (git may ask you to sign in to GitHub):
 #      git clone https://github.com/felipe-brunheroto/pipeline-neuroimagem.git ~/pipeline-neuroimagem
 #      bash ~/pipeline-neuroimagem/start.command
 #  After that: double-click start.command, or just drop new data in inbox/ and

@@ -7,14 +7,14 @@ Move DICOMs / derived imaging only by an approved institutional method
 One pipeline serves **two independent studies**, CBR (CBR / NEUROCOVID) and
 COGAGING. Neither depends on the other: each has its own folder under
 `projects/`, its own series rules, protocol facts, outputs, logs and QC. What
-belongs to which study is decided by the code in each name: `CBR-003…` → CBR,
-`GER00039_…` → COGAGING.
+belongs to which study is decided by the code in each name: `CBR-801…` → CBR,
+`GER00801_…` → COGAGING.
 
 ---
 
 ## Plug and play (a new Mac, or after any update)
 
-Once, in Terminal (the repository is private: git asks you to sign in to
+Once, in Terminal (if the repository is private, git asks you to sign in to
 GitHub; use a personal access token or `gh auth login`):
 
 ```bash
@@ -77,8 +77,8 @@ Details: README, "Plug and play" and "Unattended batch"; layout: STRUCTURE.md.
 ---
 
 ## Notes
-- Sessions: CBR numbers visits by folder suffix (`CBR-003` = baseline ses-1,
-  `CBR-003.2` = 6 months, `CBR-003.3` = 12 months); COGAGING numbers them by
+- Sessions: CBR numbers visits by folder suffix (`CBR-801` = baseline ses-1,
+  `CBR-801.2` = 6 months, `CBR-801.3` = 12 months); COGAGING numbers them by
   exam date, with the date map kept in `projects/COGAGING/sourcedata/session_map.tsv`.
 - One FreeSurfer version per study: `run_recon_long.py` refuses to mix them in
   one SUBJECTS_DIR, and imported runs of another version stay apart.

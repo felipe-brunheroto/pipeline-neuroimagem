@@ -5,7 +5,7 @@ make_options_report.py
 One-page (Brazilian Portuguese) decision/status PDF on the two externally-
 suggested options - OpenNeuro vs MINDSETS / neuro-path.ai - updated with the
 local vetting+test outcome, as decision support for the discussion with
-Prof. Bernardo Viana.
+a coordenação do estudo.
 
 Reuses the shared styling from make_report.py. Contains NO patient data.
 
@@ -92,7 +92,7 @@ def build(path):
                        st["subtitle"]))
     F.append(Spacer(1, 3))
     F.append(Paragraph(f"Preparado em {date.today().isoformat()} &nbsp;&middot;&nbsp; "
-                       "apoio à decisão para discussão com o Prof. Bernardo Viana "
+                       "apoio à decisão para discussão com a coordenação do estudo "
                        "&nbsp;&middot;&nbsp; <b>não contém dados de pacientes</b>",
                        st["small"]))
     F.append(HRFlowable(width="100%", thickness=1, color=ACCENT,
@@ -121,7 +121,7 @@ def build(path):
         "como núcleo</b> (dá espessura cortical + fluxo longitudinal, mais "
         "sensível à mudança). Usar o <b>MINDSETS/SynthSeg como complemento "
         "opcional</b> (QC rápido + verificação cruzada de volumes), em "
-        "derivatives/, uso local/offline → decisão interna + aval do Prof. Viana. "
+        "derivatives/, uso local/offline → decisão interna + aval da coordenação do estudo. "
         "<b>OpenNeuro = etapa futura</b> de publicação.", st["rec"]))
 
     F.append(Paragraph("Como o MINDSETS integra (não substitui)", st["h2"]))
@@ -135,7 +135,7 @@ def build(path):
         "se um exame falhar no recon do FreeSurfer.",
     ], st))
 
-    F.append(Paragraph("Decisões para o Prof. Bernardo Viana", st["h2"]))
+    F.append(Paragraph("Decisões para a coordenação do estudo", st["h2"]))
     F.append(bullets([
         "Aprovar o uso interno do MINDSETS como complemento (roda offline; nada "
         "sai da máquina)?",

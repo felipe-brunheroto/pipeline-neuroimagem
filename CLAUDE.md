@@ -8,11 +8,11 @@ FOLLOW the rules below before doing anything.
 One shared pipeline serves several studies. Each study has its own folder
 under `projects/<NAME>/` with a `project.json` describing it:
 - `projects/CBR/` — CBR / NEUROCOVID. Input: raw DICOM (one folder per exam,
-  e.g. `CBR-003`) in `projects/CBR/Patient Files/`, converted to NIfTI
+  e.g. `CBR-801`) in `projects/CBR/Patient Files/`, converted to NIfTI
   (`.nii.gz`) and organized into a BIDS dataset.
 - `projects/COGAGING/` — Cog-Aging. Input: raw DICOM from clinical CDs in
   `projects/COGAGING/Patient Files/` (folder names carry the code, e.g.
-  `GER00039_...`; the rest of the name may hold a patient name and is never
+  `GER00801_...`; the rest of the name may hold a patient name and is never
   written out). Sessions are numbered by exam date; the date map stays in
   `projects/COGAGING/sourcedata/session_map.tsv`, outside `bids/`. Subjects
   already converted with dcm2bids are imported from
@@ -59,11 +59,11 @@ Main scripts (already written and tested):
    NEVER upload, copy, paste, or send DICOM files or their contents to any
    website, cloud service, or chat. All processing is LOCAL only.
 2. **Never modify or delete the original data.** Treat every existing file in
-   the DICOM exam folders (e.g. `projects/CBR/Patient Files/CBR-003`) and in
+   the DICOM exam folders (e.g. `projects/CBR/Patient Files/CBR-801`) and in
    delivered BIDS (`projects/*/sourcedata/received/`) as read-only. Only
    create NEW files inside `projects/<NAME>/bids/`.
 3. **Keep outputs de-identified.** Output NIfTI/JSON/CSV must use only the
-   project subject codes (e.g. `sub-CBR003`, `sub-GER00007`) — never patient
+   project subject codes (e.g. `sub-CBR801`, `sub-GER00806`) — never patient
    IDs, birth dates, accession numbers, or institution names.
 4. **Ask before each action.** Stay in the default permission mode where you
    request approval before running commands. Do NOT use any

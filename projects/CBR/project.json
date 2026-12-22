@@ -6,7 +6,7 @@
   "subject_prefix": "CBR",
   "code_pattern": "CBR[-_ ]?\\d+",
   "sessions": "folder_suffix",
-  "sessions_note": "Visit index from the exam folder suffix: CBR-003 -> ses-1 (baseline), CBR-003.2 -> ses-2 (6 months), CBR-003.3 -> ses-3 (12 months).",
+  "sessions_note": "Visit index from the exam folder suffix: CBR-801 -> ses-1 (baseline), CBR-801.2 -> ses-2 (6 months), CBR-801.3 -> ses-3 (12 months).",
   "recon": {"pial": "flair", "flags": []},
   "acquisition": {
     "asl": {"ArterialSpinLabelingType": "PASL", "MRAcquisitionType": "3D", "M0Type": "Absent", "acq": "pasl"},
@@ -14,5 +14,5 @@
   },
   "acquisition_note": "Facts about this protocol, verified in its DICOMs: multi-TI 3D PASL without an M0 series, and a gre_field_mapping that exported the phase image only. make_derivatives.py writes them into the ASL / field-map scaffolds; a study that does not declare them gets REQUIRED_FILL_ME for the researcher.",
   "steps": {"deface": true, "samseg": false},
-  "steps_note": "Defacing ON, as a sharing copy only (decided 11/nov/2026). FreeSurfer, SAMSEG and every analysis read the original bids/sub-*; deface writes a separate bids/derivatives/defaced/ that no step reads, kept for external sharing. The advisor had advised against defacing; it stays on because nothing is analysed on the defaced images (confirm with the advisor before sharing). FreeSurfer outputs (orig.mgz, rawavg.mgz, T1.mgz, nu.mgz) still show the face."
+  "steps_note": "Defacing ON, as a sharing copy only (decided 11/nov/2026). FreeSurfer, SAMSEG and every analysis read the original bids/sub-*; deface writes a separate bids/derivatives/defaced/ that no step reads, kept for external sharing. It stays on because nothing is analysed on the defaced images (confirm with the study coordination before sharing). FreeSurfer outputs (orig.mgz, rawavg.mgz, T1.mgz, nu.mgz) still show the face."
 }

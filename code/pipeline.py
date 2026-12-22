@@ -4,7 +4,7 @@ pipeline.py
 
 The plug-and-play front door, for every project at once. Nobody picks a
 project: each item is routed by the study code in its name (project.json
-"code_pattern": CBR-003... -> CBR, GER00039_... -> COGAGING). The projects are
+"code_pattern": CBR-801... -> CBR, GER00801_... -> COGAGING). The projects are
 independent of each other; they only share this code.
 
     python3 code/pipeline.py import [FOLDER ...]   # place new data (default: inbox/)
@@ -52,11 +52,11 @@ DROP NEW DATA HERE / COLOQUE OS DADOS NOVOS AQUI
 
 Anything dropped here is moved to the right project by the next run
 (start.command, or the nightly job): the study code in each name decides
-(CBR-003... -> CBR, GER00039_... -> COGAGING).
+(CBR-801... -> CBR, GER00801_... -> COGAGING).
 
-  * a DICOM CD folder (its name must contain the code, e.g. GER00039_...)
-  * a dcm2bids subject folder (sub-GER00050)
-  * a finished FreeSurfer subject folder (sub-GER00039_ses-1, CBR-003.2, ...)
+  * a DICOM CD folder (its name must contain the code, e.g. GER00801_...)
+  * a dcm2bids subject folder (sub-GER00804)
+  * a finished FreeSurfer subject folder (sub-GER00801_ses-1, CBR-801.2, ...)
   * a whole old copy of the pipeline
 
 What cannot be placed safely stays here, and the run says why.

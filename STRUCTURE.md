@@ -35,7 +35,7 @@ Pipeline Neuroimagem/
 │   ├── COGAGING/              # input: DICOM from clinical CDs (+ legacy dcm2bids BIDS)
 │   │   ├── project.json
 │   │   ├── series_map.csv     # COGAGING scanner series rules (tracked in git)
-│   │   ├── Patient Files/     # one folder per CD, name contains the code (GER00039_...). READ-ONLY.
+│   │   ├── Patient Files/     # one folder per CD, name contains the code (GER00801_...). READ-ONLY.
 │   │   ├── sourcedata/
 │   │   │   ├── received/      # legacy BIDS from dcm2bids, untouched (READ-ONLY; site identifiers inside)
 │   │   │   └── session_map.tsv    # exam date <-> ses-N (dates are identifiers: stays here, never in bids/)
@@ -52,7 +52,7 @@ Inside each `projects/<NAME>/bids/`:
 ```
 bids/
 ├── dataset_description.json, README, CHANGES, participants.tsv/.json, .bidsignore
-├── sub-CBR003/ … (or sub-GER00007/ …)   # raw BIDS (the OpenNeuro upload target)
+├── sub-CBR801/ … (or sub-GER00806/ …)   # raw BIDS (the OpenNeuro upload target)
 │   └── ses-1/ … /anat/  func/  dwi/
 ├── sourcedata/
 │   ├── conversion/         # DICOM projects: working/pre-BIDS tree, provenance.csv,
@@ -100,19 +100,19 @@ needed. Paths in this table are relative to `projects/<NAME>/`.
 Re-running steps 3 and 4 is **safe**: each rebuilds only the subtree it owns and
 leaves the others (including the FreeSurfer recon) untouched.
 
-## Tracing one patient (example: `sub-CBR003`)
+## Tracing one patient (example: `sub-CBR801`)
 
 | What | Where |
 |------|-------|
-| Raw BIDS anatomicals (T1w/T2w/FLAIR) | `bids/sub-CBR003/ses-*/anat/` |
-| Original conversion (descriptive scanner names) | `bids/sourcedata/conversion/sub-CBR003/ses-*/` |
-| Link from each NIfTI back to its DICOM series | `bids/sourcedata/conversion/provenance.csv` (rows where `subject=sub-CBR003`) |
-| Scanner-derived maps (ADC/TRACEW/SWI/perfusion) | `bids/derivatives/scanner-derived/sub-CBR003/` |
-| Defaced anatomicals | `bids/derivatives/defaced/sub-CBR003/` |
-| FreeSurfer surfaces/volumes | `bids/derivatives/freesurfer/sub-CBR003_ses-*/` |
+| Raw BIDS anatomicals (T1w/T2w/FLAIR) | `bids/sub-CBR801/ses-*/anat/` |
+| Original conversion (descriptive scanner names) | `bids/sourcedata/conversion/sub-CBR801/ses-*/` |
+| Link from each NIfTI back to its DICOM series | `bids/sourcedata/conversion/provenance.csv` (rows where `subject=sub-CBR801`) |
+| Scanner-derived maps (ADC/TRACEW/SWI/perfusion) | `bids/derivatives/scanner-derived/sub-CBR801/` |
+| Defaced anatomicals | `bids/derivatives/defaced/sub-CBR801/` |
+| FreeSurfer surfaces/volumes | `bids/derivatives/freesurfer/sub-CBR801_ses-*/` |
 | Region tables (volume/thickness) | `bids/derivatives/freesurfer/stats/` |
-| SAMSEG lesions | `bids/derivatives/samseg/sub-CBR003_ses-*/` (COGAGING) |
-| Visual QC decisions | `bids/derivatives/qc/qc_status.tsv` (rows where `subject=sub-CBR003`) |
+| SAMSEG lesions | `bids/derivatives/samseg/sub-CBR801_ses-*/` (COGAGING) |
+| Visual QC decisions | `bids/derivatives/qc/qc_status.tsv` (rows where `subject=sub-CBR801`) |
 | What the nightly batch did with it | `logs/batch/<run>/summary.md` |
 
 ## Exporting to an open-science platform

@@ -33,15 +33,15 @@ FAST = ["--min-free-gb", "0", "--no-caffeinate"]
 
 @pytest.fixture
 def cog(tmp_path):
-    """COGAGING with three CDs (two visits of GER00039, one of GER00041; the
+    """COGAGING with three CDs (two visits of GER00801, one of GER00802; the
     first carries an unknown series) and a stub FreeSurfer."""
     projects = s.make_projects(tmp_path)
     pf = projects / "COGAGING" / "Patient Files"
-    s.make_exam(str(pf / s.exam_folder_name("GER00039", "20120304")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00801", "20120304")), s.COG_SERIES,
                 "20120304", unknown=True)
-    s.make_exam(str(pf / s.exam_folder_name("GER00039", "20130506")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00801", "20130506")), s.COG_SERIES,
                 "20130506")
-    s.make_exam(str(pf / s.exam_folder_name("GER00041", "20120708")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00802", "20120708")), s.COG_SERIES,
                 "20120708")
     fs = s.make_freesurfer(tmp_path)
     calls = tmp_path / "calls.txt"
@@ -102,11 +102,11 @@ def test_first_run_processes_everything_second_does_nothing(cog):
                            "bids": "ran", "derivatives": "ran", "samseg": "ran",
                            "recon": "ran", "stats": "ran"}
     bids = cog["project"] / "bids"
-    for fs_id in ("sub-GER00039_ses-1", "sub-GER00039_ses-2", "sub-GER00041_ses-1",
-                  "sub-GER00039", "sub-GER00039_ses-1.long.sub-GER00039",
-                  "sub-GER00039_ses-2.long.sub-GER00039"):
+    for fs_id in ("sub-GER00801_ses-1", "sub-GER00801_ses-2", "sub-GER00802_ses-1",
+                  "sub-GER00801", "sub-GER00801_ses-1.long.sub-GER00801",
+                  "sub-GER00801_ses-2.long.sub-GER00801"):
         assert fs_done(cog, fs_id), fs_id
-    for ses in ("sub-GER00039_ses-1", "sub-GER00039_ses-2", "sub-GER00041_ses-1"):
+    for ses in ("sub-GER00801_ses-1", "sub-GER00801_ses-2", "sub-GER00802_ses-1"):
         assert (bids / "derivatives" / "samseg" / ses / "lesion_mask.mgz").is_file()
     assert (bids / "derivatives" / "freesurfer" / "stats" / "aseg_volumes.tsv").is_file()
     # The batch ignores the SUBJECTS_DIR that SetUpFreeSurfer.sh would set.
@@ -142,39 +142,39 @@ def test_dry_run_changes_nothing(cog):
 # ---------------------------------------------------------------------------
 
 def test_injected_failure_is_reported_and_retried(cog):
-    r = batch(cog, STUB_FAIL="sub-GER00041_ses-1,sub-GER00039_ses-2")
+    r = batch(cog, STUB_FAIL="sub-GER00802_ses-1,sub-GER00801_ses-2")
     assert r.returncode == 1
     rows = summary(cog)
     assert result(rows) == "FAILED"
     assert steps(rows)["recon"] == "failed" and steps(rows)["samseg"] == "failed"
     failed = {(r["step"], r["item"]): r["detail"] for r in rows if r["section"] == "failed"}
-    # Both injected ids fail in recon and in SAMSEG; GER00039's base and long
+    # Both injected ids fail in recon and in SAMSEG; GER00801's base and long
     # runs cannot run without its failed timepoint.
     assert set(failed) == {
-        ("recon", "sub-GER00041_ses-1"), ("recon", "sub-GER00039_ses-2"),
-        ("recon", "sub-GER00039"), ("recon", "sub-GER00039_ses-1.long.sub-GER00039"),
-        ("recon", "sub-GER00039_ses-2.long.sub-GER00039"),
-        ("samseg", "sub-GER00041_ses-1"), ("samseg", "sub-GER00039_ses-2")}
-    assert "stub failure injected" in failed[("recon", "sub-GER00041_ses-1")]
-    assert "attempt 1 of 3" in failed[("recon", "sub-GER00041_ses-1")]
-    assert "stub failure injected" in failed[("samseg", "sub-GER00039_ses-2")]
-    # The subject that did not fail was finished; the base of GER00039 waited
+        ("recon", "sub-GER00802_ses-1"), ("recon", "sub-GER00801_ses-2"),
+        ("recon", "sub-GER00801"), ("recon", "sub-GER00801_ses-1.long.sub-GER00801"),
+        ("recon", "sub-GER00801_ses-2.long.sub-GER00801"),
+        ("samseg", "sub-GER00802_ses-1"), ("samseg", "sub-GER00801_ses-2")}
+    assert "stub failure injected" in failed[("recon", "sub-GER00802_ses-1")]
+    assert "attempt 1 of 3" in failed[("recon", "sub-GER00802_ses-1")]
+    assert "stub failure injected" in failed[("samseg", "sub-GER00801_ses-2")]
+    # The subject that did not fail was finished; the base of GER00801 waited
     # for its failed timepoint and that is not counted as its own failure.
-    assert fs_done(cog, "sub-GER00039_ses-1")
+    assert fs_done(cog, "sub-GER00801_ses-1")
     state = json.loads((cog["project"] / "logs" / "batch" / "state.json").read_text())
-    assert state["failures"]["recon:sub-GER00041_ses-1"]["count"] == 1
-    assert "recon:sub-GER00039" not in state["failures"]
-    assert "attempt" not in failed[("recon", "sub-GER00039")]
+    assert state["failures"]["recon:sub-GER00802_ses-1"]["count"] == 1
+    assert "recon:sub-GER00801" not in state["failures"]
+    assert "attempt" not in failed[("recon", "sub-GER00801")]
 
     r = batch(cog)       # fixed: no more injected failure
     assert r.returncode == 0, r.stdout + r.stderr
     rows = summary(cog)
     assert result(rows) == "OK" and steps(rows)["recon"] == "ran"
-    for fs_id in ("sub-GER00041_ses-1", "sub-GER00039_ses-2", "sub-GER00039",
-                  "sub-GER00039_ses-2.long.sub-GER00039"):
+    for fs_id in ("sub-GER00802_ses-1", "sub-GER00801_ses-2", "sub-GER00801",
+                  "sub-GER00801_ses-2.long.sub-GER00801"):
         assert fs_done(cog, fs_id)
     # recon-all refuses -i on an existing folder: the failed one was moved aside.
-    failed_dir = cog["project"] / "bids/derivatives/freesurfer/.failed/sub-GER00041_ses-1"
+    failed_dir = cog["project"] / "bids/derivatives/freesurfer/.failed/sub-GER00802_ses-1"
     assert (failed_dir / "scripts" / "recon-all.error").is_file()
     state = json.loads((cog["project"] / "logs" / "batch" / "state.json").read_text())
     assert state["failures"] == {}
@@ -182,21 +182,21 @@ def test_injected_failure_is_reported_and_retried(cog):
 
 def test_gives_up_after_max_attempts_until_retry_failed(cog):
     for attempt in (1, 2):
-        r = batch(cog, "--max-attempts", "2", STUB_FAIL="sub-GER00041_ses-1")
+        r = batch(cog, "--max-attempts", "2", STUB_FAIL="sub-GER00802_ses-1")
         assert r.returncode == 1
     n_calls = len(calls(cog))
-    r = batch(cog, "--max-attempts", "2", STUB_FAIL="sub-GER00041_ses-1")
+    r = batch(cog, "--max-attempts", "2", STUB_FAIL="sub-GER00802_ses-1")
     assert r.returncode == 0, r.stdout
     rows = summary(cog)
     assert steps(rows)["recon"] == "skipped"
     gave_up = {r["item"]: r["detail"] for r in rows
                if r["section"] == "human" and r["step"] == "gave-up"}
-    assert set(gave_up) == {"recon sub-GER00041_ses-1", "samseg sub-GER00041_ses-1"}
-    assert "failed 2 times" in gave_up["recon sub-GER00041_ses-1"]
-    assert not any("recon-all" in c and "GER00041" in c for c in calls(cog)[n_calls:])
+    assert set(gave_up) == {"recon sub-GER00802_ses-1", "samseg sub-GER00802_ses-1"}
+    assert "failed 2 times" in gave_up["recon sub-GER00802_ses-1"]
+    assert not any("recon-all" in c and "GER00802" in c for c in calls(cog)[n_calls:])
     r = batch(cog, "--retry-failed")
     assert r.returncode == 0, r.stdout
-    assert fs_done(cog, "sub-GER00041_ses-1")
+    assert fs_done(cog, "sub-GER00802_ses-1")
 
 
 # ---------------------------------------------------------------------------
@@ -318,8 +318,8 @@ def test_new_cd_is_picked_up_and_copies_in_progress_wait(cog):
     assert batch(cog).returncode == 0
     pf = cog["project"] / "Patient Files"
     # Someone browses a converted CD in Finder: it must not look "being copied".
-    (pf / s.exam_folder_name("GER00039", "20120304") / ".DS_Store").write_bytes(b"x")
-    s.make_exam(str(pf / s.exam_folder_name("GER00042", "20140910")), s.COG_SERIES,
+    (pf / s.exam_folder_name("GER00801", "20120304") / ".DS_Store").write_bytes(b"x")
+    s.make_exam(str(pf / s.exam_folder_name("GER00803", "20140910")), s.COG_SERIES,
                 "20140910", age_seconds=0)               # still "being copied"
     r = batch(cog)
     assert r.returncode == 0
@@ -328,26 +328,26 @@ def test_new_cd_is_picked_up_and_copies_in_progress_wait(cog):
     copying = [r["item"] for r in rows
                if r["section"] == "human" and r["step"] == "copy-in-progress"]
     assert copying == ["exam folder #4"]
-    s.age(str(pf / s.exam_folder_name("GER00042", "20140910")), 7200)
+    s.age(str(pf / s.exam_folder_name("GER00803", "20140910")), 7200)
     n_calls = len(calls(cog))
     r = batch(cog)
     assert r.returncode == 0, r.stdout
     assert steps(summary(cog))["convert"] == "ran"
-    assert fs_done(cog, "sub-GER00042_ses-1")
+    assert fs_done(cog, "sub-GER00803_ses-1")
     recon_calls = [c for c in calls(cog)[n_calls:] if c.startswith("recon-all")]
-    assert recon_calls and all("GER00042" in c for c in recon_calls), recon_calls
+    assert recon_calls and all("GER00803" in c for c in recon_calls), recon_calls
     prov = list(csv.DictReader(open(cog["project"] / "bids/sourcedata/conversion/provenance.csv")))
     assert {(r["subject"], r["session"]) for r in prov} == {
-        ("sub-GER00039", "ses-1"), ("sub-GER00039", "ses-2"), ("sub-GER00041", "ses-1"),
-        ("sub-GER00042", "ses-1")}
+        ("sub-GER00801", "ses-1"), ("sub-GER00801", "ses-2"), ("sub-GER00802", "ses-1"),
+        ("sub-GER00803", "ses-1")}
 
 
 def test_older_exam_stops_conversion_but_not_the_rest(cog):
-    assert batch(cog, STUB_FAIL="sub-GER00041_ses-1").returncode == 1
+    assert batch(cog, STUB_FAIL="sub-GER00802_ses-1").returncode == 1
     smap = cog["project"] / "sourcedata" / "session_map.tsv"
     before = smap.read_text()
     pf = cog["project"] / "Patient Files"
-    s.make_exam(str(pf / s.exam_folder_name("GER00041", "20100101")), s.COG_SERIES,
+    s.make_exam(str(pf / s.exam_folder_name("GER00802", "20100101")), s.COG_SERIES,
                 "20100101")
     r = batch(cog)
     assert r.returncode == 1
@@ -356,7 +356,7 @@ def test_older_exam_stops_conversion_but_not_the_rest(cog):
     stops = [r["detail"] for r in rows if r["section"] == "human" and r["step"] == "convert-stop"]
     assert any("OLDER" in d for d in stops), stops
     assert steps(rows)["recon"] == "ran", "recon of the exams in bids/ must go on"
-    assert fs_done(cog, "sub-GER00041_ses-1")
+    assert fs_done(cog, "sub-GER00802_ses-1")
     assert smap.read_text() == before
 
 
@@ -379,7 +379,7 @@ def test_mismatch_rows_are_listed_for_a_person(cog):
 # ---------------------------------------------------------------------------
 
 def test_no_identifier_leaks(cog):
-    out = [batch(cog, STUB_FAIL="sub-GER00041_ses-1"), batch(cog), batch(cog, "--dry-run")]
+    out = [batch(cog, STUB_FAIL="sub-GER00802_ses-1"), batch(cog), batch(cog, "--dry-run")]
     dates = ["20120304", "20130506", "20120708", "2012-03-04", "2013-05-06",
              "2012-07-08", "19391231", "1939-12-31"]
     needles = [x.lower() for x in s.LEAK_STRINGS + dates]
@@ -410,17 +410,17 @@ def test_qc_status_record_pending_and_summary(cog):
     qc = str(c / "qc" / "qc_status.tsv")
     pend = qc_status.pending(str(c / "freesurfer"), str(c / "samseg"), qc)
     assert len(pend) == 6
-    qc_status.record(qc, "sub-GER00039", "ses-1", "recon", "pass", "fine\twith tab", "AB")
-    qc_status.record(qc, "sub-GER00041", "ses-1", "samseg", "fail", "mask on ventricle edge")
-    qc_status.record(qc, "sub-GER00039", "ses-1", "recon", "fail", "changed my mind")
+    qc_status.record(qc, "sub-GER00801", "ses-1", "recon", "pass", "fine\twith tab", "AB")
+    qc_status.record(qc, "sub-GER00802", "ses-1", "samseg", "fail", "mask on ventricle edge")
+    qc_status.record(qc, "sub-GER00801", "ses-1", "recon", "fail", "changed my mind")
     rows = qc_status.load(qc)
-    assert rows[("sub-GER00039", "ses-1", "recon")]["status"] == "fail"
+    assert rows[("sub-GER00801", "ses-1", "recon")]["status"] == "fail"
     assert len(qc_status.pending(str(c / "freesurfer"), str(c / "samseg"), qc)) == 4
     assert (c / "qc" / "dataset_description.json").is_file()
     folder, cmd = qc_status.freeview_command(pend[0])
     assert cmd[0] == "freeview" and os.path.isdir(folder)
     with pytest.raises(ValueError):
-        qc_status.record(qc, "sub-GER00039", "ses-1", "recon", "maybe")
+        qc_status.record(qc, "sub-GER00801", "ses-1", "recon", "maybe")
     assert batch(cog).returncode == 0
     rows = summary(cog)
     failed = [r for r in rows if r["section"] == "human" and r["step"] == "qc-failed"]

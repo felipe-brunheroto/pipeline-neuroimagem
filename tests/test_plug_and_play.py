@@ -77,29 +77,29 @@ def ctx(tmp_path):
 
 def test_inbox_routes_each_item_to_its_own_project(ctx):
     usb = ctx["inbox"] / "USB stick"
-    s.make_exam(str(usb / "CBR-003"), s.CBR_SERIES, "20110203")
-    s.make_exam(str(usb / s.exam_folder_name("GER00039", "20120304")), s.COG_SERIES, "20120304")
+    s.make_exam(str(usb / "CBR-801"), s.CBR_SERIES, "20110203")
+    s.make_exam(str(usb / s.exam_folder_name("GER00801", "20120304")), s.COG_SERIES, "20120304")
     s.make_exam(str(ctx["inbox"] / "exame_sem_codigo"), s.COG_SERIES, "20120304")
-    bids_subject(ctx["inbox"], "GER00050")
-    bids_subject(ctx["inbox"] / "cbr_bids", "CBR077")       # CBR takes DICOM only
+    bids_subject(ctx["inbox"], "GER00804")
+    bids_subject(ctx["inbox"] / "cbr_bids", "CBR804")       # CBR takes DICOM only
 
     r = pipeline(ctx, "import", "--dry-run")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "would move" in r.stdout and not (ctx["projects"] / "CBR" / "Patient Files" / "CBR-003").exists()
+    assert "would move" in r.stdout and not (ctx["projects"] / "CBR" / "Patient Files" / "CBR-801").exists()
 
     r = pipeline(ctx, "import")
     assert r.returncode == 0, r.stdout + r.stderr
     cbr, cog = ctx["projects"] / "CBR", ctx["projects"] / "COGAGING"
-    assert (cbr / "Patient Files" / "CBR-003").is_dir()
-    assert (cog / "Patient Files" / s.exam_folder_name("GER00039", "20120304")).is_dir()
-    assert (cog / "sourcedata" / "received" / "sub-GER00050").is_dir()
+    assert (cbr / "Patient Files" / "CBR-801").is_dir()
+    assert (cog / "Patient Files" / s.exam_folder_name("GER00801", "20120304")).is_dir()
+    assert (cog / "sourcedata" / "received" / "sub-GER00804").is_dir()
     # Nothing of one project landed in the other.
     assert not list((cbr / "Patient Files").glob("GER*"))
     assert not list((cog / "Patient Files").glob("CBR*"))
     # Moved out of the inbox; what could not be placed is still there.
-    assert not (usb / "CBR-003").exists()
+    assert not (usb / "CBR-801").exists()
     assert (ctx["inbox"] / "exame_sem_codigo").is_dir()
-    assert (ctx["inbox"] / "cbr_bids" / "sub-CBR077").is_dir()
+    assert (ctx["inbox"] / "cbr_bids" / "sub-CBR804").is_dir()
     assert "does not take delivered BIDS" in r.stdout
     assert r.stdout.count("LEFT ALONE") == 2        # the exam counted once, not per series
     # Codes only on screen (no --show-paths): never the rest of a folder name.
@@ -114,18 +114,18 @@ def test_old_pipeline_is_imported_by_copy_and_only_once(ctx, tmp_path):
     old = tmp_path / "old_copy"
     (old / "code").mkdir(parents=True)
     # older single-study layout: data folders at the top
-    s.make_exam(str(old / "Patient Files" / "CBR-052"), s.CBR_SERIES, "20120901")
-    fs_run(old / "bids" / "derivatives" / "freesurfer" / "CBR-011.2")
+    s.make_exam(str(old / "Patient Files" / "CBR-802"), s.CBR_SERIES, "20120901")
+    fs_run(old / "bids" / "derivatives" / "freesurfer" / "CBR-803.2")
     # newer layout, a COGAGING part
     pj = old / "projects" / "COGAGING"
-    s.make_exam(str(pj / "Patient Files" / s.exam_folder_name("GER00041", "20120708")),
+    s.make_exam(str(pj / "Patient Files" / s.exam_folder_name("GER00802", "20120708")),
                 s.COG_SERIES, "20120708")
-    bids_subject(pj / "sourcedata" / "received", "GER00060")
+    bids_subject(pj / "sourcedata" / "received", "GER00805")
     (pj / "sourcedata" / "session_map.tsv").write_text(
-        "subject\tsession\tstudy_date\tstudy_uid\nsub-GER00060\tses-1\t202501\timported:x\n")
-    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00041_ses-1")
-    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "GER00041")          # no session
-    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00041_ses-2", done=False)
+        "subject\tsession\tstudy_date\tstudy_uid\nsub-GER00805\tses-1\t202501\timported:x\n")
+    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00802_ses-1")
+    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "GER00802")          # no session
+    fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00802_ses-2", done=False)
     fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00070_ses-1",
            stamp="freesurfer-linux-centos7_x86_64-7.4.1-20230614-7eb8460")
     fs_run(pj / "bids" / "derivatives" / "freesurfer" / "sub-GER00080_ses-1",
@@ -135,16 +135,16 @@ def test_old_pipeline_is_imported_by_copy_and_only_once(ctx, tmp_path):
     r = pipeline(ctx, "import", str(old))
     assert r.returncode == 0, r.stdout + r.stderr
     cbr, cog = ctx["projects"] / "CBR", ctx["projects"] / "COGAGING"
-    assert (cbr / "Patient Files" / "CBR-052").is_dir()
-    assert (cbr / "bids/derivatives/freesurfer/sub-CBR011_ses-2/scripts/recon-all.done").is_file()
-    assert (cog / "Patient Files" / s.exam_folder_name("GER00041", "20120708")).is_dir()
-    assert (cog / "sourcedata/received/sub-GER00060").is_dir()
+    assert (cbr / "Patient Files" / "CBR-802").is_dir()
+    assert (cbr / "bids/derivatives/freesurfer/sub-CBR803_ses-2/scripts/recon-all.done").is_file()
+    assert (cog / "Patient Files" / s.exam_folder_name("GER00802", "20120708")).is_dir()
+    assert (cog / "sourcedata/received/sub-GER00805").is_dir()
     assert (cog / "sourcedata/session_map.tsv").is_file()
     fsdir = cog / "bids" / "derivatives"
-    assert (fsdir / "freesurfer" / "sub-GER00041_ses-1").is_dir()
+    assert (fsdir / "freesurfer" / "sub-GER00802_ses-1").is_dir()
     assert (fsdir / "freesurfer-7.4.1" / "sub-GER00070_ses-1").is_dir()     # never mixed
     assert (fsdir / "freesurfer-7.4.1" / "dataset_description.json").is_file()
-    for left in ("sub-GER00041_ses-2", "sub-GER00080_ses-1"):
+    for left in ("sub-GER00802_ses-2", "sub-GER00080_ses-1"):
         assert not (fsdir / "freesurfer" / left).exists()
     assert "no session in its name" in r.stdout
     assert "unfinished run" in r.stdout
@@ -157,10 +157,10 @@ def test_old_pipeline_is_imported_by_copy_and_only_once(ctx, tmp_path):
 
 def test_conflicts_are_reported_never_overwritten(ctx, tmp_path):
     pf = ctx["projects"] / "CBR" / "Patient Files"
-    s.make_exam(str(pf / "CBR-003"), s.CBR_SERIES, "20110203")
+    s.make_exam(str(pf / "CBR-801"), s.CBR_SERIES, "20110203")
     before = snapshot(pf)
     other = tmp_path / "other"
-    s.make_exam(str(other / "CBR-003"), s.CBR_SERIES[:2], "20110203")     # same name, other content
+    s.make_exam(str(other / "CBR-801"), s.CBR_SERIES[:2], "20110203")     # same name, other content
     smap = ctx["projects"] / "COGAGING" / "sourcedata" / "session_map.tsv"
     smap.parent.mkdir(parents=True)
     smap.write_text("subject\tsession\tstudy_date\tstudy_uid\n")
@@ -182,23 +182,23 @@ def test_conflicts_are_reported_never_overwritten(ctx, tmp_path):
 def test_run_processes_every_project_and_keeps_imported_recons(ctx):
     calls = ctx["root"] / "calls.txt"
     ctx["env"]["STUB_CALLS"] = str(calls)
-    s.make_exam(str(ctx["inbox"] / "CBR-003"), s.CBR_SERIES, "20110203")
-    s.make_exam(str(ctx["inbox"] / s.exam_folder_name("GER00039", "20120304")),
+    s.make_exam(str(ctx["inbox"] / "CBR-801"), s.CBR_SERIES, "20110203")
+    s.make_exam(str(ctx["inbox"] / s.exam_folder_name("GER00801", "20120304")),
                 s.COG_SERIES, "20120304")
-    fs_run(ctx["inbox"] / "sub-GER00039_ses-1")          # its recon was done elsewhere
-    bids_subject(ctx["inbox"], "GER00050")
+    fs_run(ctx["inbox"] / "sub-GER00801_ses-1")          # its recon was done elsewhere
+    bids_subject(ctx["inbox"], "GER00804")
     r = pipeline(ctx, "run", *FAST)
     assert r.returncode == 0, r.stdout[-4000:] + r.stderr[-2000:]
     for name in ("CBR", "COGAGING"):
         summary = (ctx["projects"] / name / "logs/batch/last_summary.md").read_text()
         assert "result: **OK**" in summary
     cog = ctx["projects"] / "COGAGING" / "bids"
-    assert (cog / "sub-GER00039" / "ses-1" / "anat").is_dir()
-    assert (cog / "sub-GER00050").is_dir()                       # import_bids ran
-    assert (cog / "derivatives/freesurfer/sub-GER00050_ses-1/scripts/recon-all.done").is_file()
+    assert (cog / "sub-GER00801" / "ses-1" / "anat").is_dir()
+    assert (cog / "sub-GER00804").is_dir()                       # import_bids ran
+    assert (cog / "derivatives/freesurfer/sub-GER00804_ses-1/scripts/recon-all.done").is_file()
     recon = [c for c in calls.read_text().splitlines() if c.startswith("recon-all")]
-    assert not any("-s sub-GER00039_ses-1 " in c for c in recon), "imported recon redone"
-    assert any("sub-CBR003_ses-1" in c for c in recon)
+    assert not any("-s sub-GER00801_ses-1 " in c for c in recon), "imported recon redone"
+    assert any("sub-CBR801_ses-1" in c for c in recon)
     r = pipeline(ctx, "run", *FAST)
     assert r.returncode == 0 and "ran: nothing" in r.stdout
     r = pipeline(ctx, "status")
@@ -242,7 +242,7 @@ def test_no_study_rules_in_the_shared_map():
 def test_cogaging_does_not_get_cbr_protocol_facts(ctx):
     pf = ctx["projects"] / "COGAGING" / "Patient Files"
     series = s.COG_SERIES + [("pCASL 3D ASL", False, 2), ("gre_field_mapping", False, 2)]
-    s.make_exam(str(pf / s.exam_folder_name("GER00039", "20120304")), series, "20120304")
+    s.make_exam(str(pf / s.exam_folder_name("GER00801", "20120304")), series, "20120304")
     for script in ("dicom_to_bids.py", "deidentify_sidecars.py", "make_derivatives.py"):
         r = s.run(script, "COGAGING", ctx["env"])
         assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]

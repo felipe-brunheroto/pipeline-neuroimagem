@@ -21,7 +21,7 @@ O quadro tambem e gravado, a cada atualizacao, em
     /Users/Shared/pipeline-neuroimagem/status_<PROJETO>.txt
 que qualquer conta do Mac le e que da para ver pelo SSH mesmo com o projeto
 numa pasta protegida (Desktop/Documents):
-    ssh macmini cat /Users/Shared/pipeline-neuroimagem/status_CBR.txt
+    ssh <mac-de-processamento> cat /Users/Shared/pipeline-neuroimagem/status_CBR.txt
 
 So le as pastas do FreeSurfer. Mostra apenas codigos de estudo (sub-...).
 """
@@ -220,7 +220,7 @@ def notify(state, text):
         pass
     title = f"{paths.PROJECT_NAME}: {state}"
     message = (f"O FreeSurfer do {paths.PROJECT_NAME} {state.lower()}. "
-               f"Avise a Giovanna. Quadro em {desktop.name} na Mesa.")
+               f"Avise quem cuida do processamento. Quadro em {desktop.name} na Mesa.")
     script = (f'display dialog "{message}" with title "{title}" '
               f'buttons {{"OK"}} default button "OK" with icon note')
     try:

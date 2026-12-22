@@ -46,14 +46,14 @@ Each exam folder holds that scan's DICOM files (any sub-folders are fine).
 CORRECT layout:
 
     Patient Files/
-        CBR-003/        <- one subject/visit (its DICOMs inside, at any depth)
-        CBR-003.3/      <- same subject, a later visit
-        CBR-052/
+        CBR-801/        <- one subject/visit (its DICOMs inside, at any depth)
+        CBR-801.3/      <- same subject, a later visit
+        CBR-802/
         STUDY2-07/      <- a different project is fine too; any folder name works
 
 COMMON MISTAKES (the pipeline will warn you about these):
 
-  * Pointing INSIDE one exam (e.g. dropping the contents of CBR-003 here, or a
+  * Pointing INSIDE one exam (e.g. dropping the contents of CBR-801 here, or a
     bare "DICOM" folder). Put the WHOLE exam folder here instead.
   * Leaving this folder empty. Nothing will be converted.
 
@@ -157,7 +157,7 @@ def diagnose_data_folder(path):
             print(f"\n  [!] Found DICOMs inside a sub-folder named '{exams[0]}'.")
             print("      That is usually the contents of ONE exam, not the folder")
             print("      that holds several exams. Point one level ABOVE (the")
-            print("      folder that contains exam folders, e.g. CBR-003, CBR-052).")
+            print("      folder that contains exam folders, e.g. CBR-801, CBR-802).")
             return "pointed_inside_exam"
         # Projects that read the code out of the folder name (COGAGING) may have
         # a patient name in the rest of it: show the codes only, never the name,

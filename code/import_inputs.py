@@ -7,9 +7,9 @@ the batch (run_batch.py) picks it up. pipeline.py calls it after working out,
 from the study code in each name, which project an item belongs to; it can
 also be used alone:
 
-    python code/import_inputs.py --project COGAGING --kind dicom /path/CD_GER00039_...
-    python code/import_inputs.py --project COGAGING --kind bids  /path/sub-GER00050
-    python code/import_inputs.py --project CBR --kind freesurfer /path/CBR-003.2
+    python code/import_inputs.py --project COGAGING --kind dicom /path/CD_GER00801_...
+    python code/import_inputs.py --project COGAGING --kind bids  /path/sub-GER00804
+    python code/import_inputs.py --project CBR --kind freesurfer /path/CBR-801.2
     python code/import_inputs.py --project COGAGING --kind session-map /old/session_map.tsv
     (--dry-run shows the plan; --move moves instead of copying, same disk only)
 
@@ -62,7 +62,7 @@ SKIP_FILES = {".DS_Store", "Thumbs.db"}
 
 
 def code_label(text):
-    """'sub-' + the study code found in `text` ('CBR-003' -> 'sub-CBR003'), or None."""
+    """'sub-' + the study code found in `text` ('CBR-801' -> 'sub-CBR801'), or None."""
     m = re.search(PATTERN, text or "", re.IGNORECASE)
     return "sub-" + re.sub(r"[^0-9A-Za-z]", "", m.group(0)).upper() if m else None
 
@@ -145,7 +145,7 @@ def fs_name(folder):
     if m:
         return f"{sub}_{m.group(2)}", ""
     if paths.PROJECT.get("sessions") == "folder_suffix":
-        # The study's folder convention (CBR-003.2 -> ses-2), as dicom_to_bids.py.
+        # The study's folder convention (CBR-801.2 -> ses-2), as dicom_to_bids.py.
         import dicom_to_bids as d2b
         sub2, ses = d2b.parse_subject_session(name, d2b.load_subjects_map())
         return f"{sub2}_{ses}", ""
